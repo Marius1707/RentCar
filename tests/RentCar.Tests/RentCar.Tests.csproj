@@ -1,0 +1,33 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="NSubstitute" Version="5.3.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\RentCar.Modules.Identity\RentCar.Modules.Identity.csproj" />
+    <ProjectReference Include="..\..\src\Modules\RentCar.Modules.Partners\RentCar.Modules.Partners.csproj" />
+    <ProjectReference Include="..\..\src\Modules\RentCar.Modules.Fleet\RentCar.Modules.Fleet.csproj" />
+    <ProjectReference Include="..\..\src\Modules\RentCar.Modules.Booking\RentCar.Modules.Booking.csproj" />
+    <ProjectReference Include="..\..\src\Modules\RentCar.Modules.Pricing\RentCar.Modules.Pricing.csproj" />
+    <ProjectReference Include="..\..\src\Modules\RentCar.Modules.Payments\RentCar.Modules.Payments.csproj" />
+    <ProjectReference Include="..\..\src\Modules\RentCar.Modules.Contracts\RentCar.Modules.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\RentCar.Modules.Inspections\RentCar.Modules.Inspections.csproj" />
+    <ProjectReference Include="..\..\src\Modules\RentCar.Modules.Maintenance\RentCar.Modules.Maintenance.csproj" />
+    <ProjectReference Include="..\..\src\Modules\RentCar.Modules.Notifications\RentCar.Modules.Notifications.csproj" />
+    <ProjectReference Include="..\..\src\Modules\RentCar.Modules.Reporting\RentCar.Modules.Reporting.csproj" />
+  </ItemGroup>
+
+</Project>

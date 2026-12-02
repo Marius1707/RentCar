@@ -1,0 +1,33 @@
+# Teste cap-coadă (E2E)
+
+Scripturi PowerShell care rulează fluxuri complete pe API-ul real și pe PostgreSQL. **Toate scripturile cap-coadă stau aici.**
+
+| Script | Ce face |
+|---|---|
+| `Contracts.Flow.ps1` | confirmare → contract Draft → OTP (cod greșit + corect) → semnătură desenată → predare → prelungire cu act adițional → limita OTP (429) → versiuni / comparare / PDF → returnare → Closed |
+| `Inspections.Flow.ps1` | inspecție detaliată la predare → returnare comparată cu predarea (daune noi, una gravă) → cazuri de daună → FinishRental blocat → estimare (mecanic) + aprobare (operator) → taxe din garanție, vehicul Damaged → confirmarea clientului cu OTP → PDF / arbore / poză; apoi o rezervare cu FullInsurance și inspecție rapidă → daună fără taxă, caz Waived |
+| `Maintenance.Flow.ps1` | plan „X km SAU Y luni” → scadențe → job de alerte (revizie, CASCO, RCA expirat blochează mașina; alertele ajung la mecanic și la adresa firmei prin Notifications; reînnoirea RCA o eliberează imediat, prin eveniment) → ordin de reparație (Template Method) → Mediator: Fleet InService, o rezervare mutată, una fără alternativă (client notificat) → atelier extern, piese, manoperă → control de calitate picat / trecut → Closed, mașina Available → costuri; caz de daună aprobat → ordin DamageRepair automat; daună după închidere → factură LateDamage |
+| `Notifications.Flow.ps1` | limba (en) și preferințele clientului (OTP blocat) → rezervare blocată / plătită / confirmată: clientul în engleză, operatorul în română, confirmarea doar prin SMS (preferință) → contract de semnat → OTP prin SMS (furnizor simulat) → contract semnat trimis pe e-mail cu PDF-ul (`.eml`) → în aplicație citit / necitit → job de reamintire (o singură dată) → jurnal admin, chei de idempotență unice, retrimitere (OTP refuzat) → număr de SMS care eșuează: Failed, reîncercat cu backoff → negocierea SignalR cu tokenul |
+| `Reporting.Flow.ps1` | date produse prin fluxurile existente: rezervare cu GPS predată și returnată cu o daună (taxată din garanție) + o daună constatată după închidere, o rezervare anulată (penalizare + rambursare), una confirmată în viitor, un ordin de reparație închis → rapoartele de venit (fiecare categorie + „încasat”), extra-uri, daune, costuri de întreținere (mașina candidată la vânzare), anulări și ocupare verificate cu sumele întoarse de module; același raport în PDF / XLSX / CSV, toate rapoartele în PDF → dashboard (cache hit, invalidat de un document nou din Fleet) → proxy multi-tenant (404 / 403) → raportul săptămânal pe e-mail cu PDF → rebuild cu aceleași cifre |
+| `Security.Flow.ps1` | A) platformă: `/health` (bază de date + migrări, outbox, joburi), headere de securitate, correlation id, CORS doar pentru originea frontend-ului, ProblemDetails și eroarea de validare unificată → B) autentificare: 2FA TOTP obligatoriu pentru Admin / Operator (configurare forțată la primul login, operatorul nu-l poate dezactiva), opțional pentru client (cod de recuperare valabil o singură dată), politica de parole, blocare după 5 eșecuri → C) GDPR: consimțăminte la înregistrare (marketing dat și retras), poza actului, ștergere refuzată cu o rezervare deschisă, export ZIP (un JSON per modul + poze), ștergere: cont anonimizat, celelalte module anunțate prin eveniment, jobul de retenție → D) rate limiting pe login (429 + `Retry-After`) |
+| `Clear-E2EData.ps1` | șterge datele lăsate de scripturi (firme `E2E Rent …`, utilizatori `…@e2e.md` și tot ce depinde de ei, inclusiv fișierele de semnătură, jurnalul de notificări, fișierele `.eml` / SMS de Development ale lor, modelul de citire din `reporting` și alertele despre mașinile de test trimise tuturor adminilor — recunoscute după numărul `E2E…`) |
+| `Clear-DemoData.ps1` | șterge datele demo create de `dotnet run --project src/RentCar.Api -- seed` (firme `… Demo SRL`, utilizatori `…@demo.rentcar.md` și tot ce depinde de ei, plus `App_Data/mail-demo` și `sms-demo`), ca seed-ul să poată fi rulat din nou; adminul platformei și restul datelor rămân. Doar în Development |
+| `E2E.Common.ps1` | funcții comune: apeluri HTTP, verificări, User Secrets, `psql`, pornirea / oprirea API-ului, curățarea, autentificarea cu 2FA (`Connect-E2EStaff`, `Connect-E2EAdmin`, `Get-TotpCode`), plus pregătirea datelor (`New-E2ECompany`, `New-E2EVehicle`, `New-E2EConfirmedBooking`, `Complete-E2EContractSigning`, `Get-OtpCode`, `Get-NotificationLog`, `Wait-Notification`) |
+
+## Rulare
+
+```
+powershell -ExecutionPolicy Bypass -File tests\e2e\Contracts.Flow.ps1
+```
+
+- Cerințe: PostgreSQL pornit, toate migrările aplicate, User Secrets setate pentru `RentCar.Api` (connection string, cheia JWT, parola admin-ului și secretul lui TOTP `Identity:Seed:AdminTotpSecret`). Scripturile nu conțin secrete.
+- **Login cu 2FA:** Admin și Operator au 2FA TOTP obligatoriu. Scripturile calculează codul (RFC 6238) din secret: pentru admin din User Secrets, pentru operatorii noi din răspunsul configurării forțate de la primul login (`Connect-E2EStaff` îl păstrează). Un cod din același pas de 30 s deja folosit (ex. adminul logat de scriptul anterior) e respins (protecție la reluare); `Send-TotpStep` așteaptă atunci pasul următor. Mecanicul și clientul intră doar cu parola (clientul poate activa 2FA opțional).
+- **Datele demo** (`-- seed`) nu sunt atinse de curățare. Joburile globale pornite de fluxuri (alertele Maintenance, reamintirile Notifications, factura lunară B2B, rebuild-ul Reporting) lucrează însă și pe firmele demo, ca la orice pornire a API-ului; de exemplu, reamintirile pentru rezervările demo depășite rămân în jurnal.
+- Fiecare script **șterge întâi datele E2E rămase**, apoi creează date noi (nume `E2E Rent <număr>`, e-mailuri `@e2e.md`), iar la final le șterge din nou (`-KeepData` le păstrează, pentru inspecție).
+- API-ul e compilat și pornit de script (`-NoBuild` sare peste build); log-ul și PDF-urile ajung în `tests/e2e/out/` (ignorat de git). Codurile OTP se citesc din e-mailurile (`src/RentCar.Api/App_Data/mail/*.eml`) și SMS-urile (`App_Data/sms`) scrise în Development; ce s-a trimis se verifică prin `/api/notifications/admin/log`. Dacă API-ul rulează deja, oprește-l (scriptul folosește setările lui de Development).
+- `psql.exe` e căutat în `RENTCAR_PSQL`, în PATH, apoi lângă serviciul Windows PostgreSQL; `dotnet` în `RENTCAR_DOTNET`, apoi în `%USERPROFILE%\.dotnet`.
+- Ieșirea e `0` dacă toate verificările trec, `1` altfel.
+
+## Un script nou
+
+Dot-source `E2E.Common.ps1`, apelează `Clear-E2EData` la început, marchează datele cu prefixul `E2E Rent` / domeniul `@e2e.md` și, dacă scriptul atinge tabele noi, adaugă-le în `Clear-E2EData`.

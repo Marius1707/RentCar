@@ -1,0 +1,14 @@
+<Project>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!-- Modules keep their implementations internal; the test project may still exercise them. -->
+  <ItemGroup Condition="$(MSBuildProjectName.StartsWith('RentCar.Modules.')) Or '$(MSBuildProjectName)' == 'RentCar.Shared'">
+    <InternalsVisibleTo Include="RentCar.Tests" />
+  </ItemGroup>
+
+</Project>

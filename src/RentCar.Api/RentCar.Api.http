@@ -1,0 +1,44 @@
+@host = http://localhost:5144
+@vehicleId = 00000000-0000-0000-0000-000000000000
+
+### Search vehicles
+GET {{host}}/api/fleet/vehicles?class=Compact&transmission=Automatic&page=1&pageSize=20
+Accept: application/json
+
+### Register a vehicle
+POST {{host}}/api/fleet/vehicles
+Content-Type: application/json
+
+{
+  "partnerId": "0193a1b2-0000-7000-8000-000000000001",
+  "currentLocationId": "0193a1b2-0000-7000-8000-000000000101",
+  "vin": "WVWZZZ1KZBW000001",
+  "registrationNumber": "ABC 123",
+  "make": "Volkswagen",
+  "model": "Golf",
+  "year": 2023,
+  "mileage": 12000,
+  "fuelType": "Petrol",
+  "transmission": "Automatic",
+  "seats": 5,
+  "class": "Compact",
+  "color": "White",
+  "photos": [],
+  "features": ["AirConditioning", "Bluetooth"]
+}
+
+### Get a vehicle
+GET {{host}}/api/fleet/vehicles/{{vehicleId}}
+
+### Change status (Reserve, CancelReservation, StartRental, Return, CompleteInspection,
+### SendToService, CompleteService, ReportDamage, Decommission)
+POST {{host}}/api/fleet/vehicles/{{vehicleId}}/status
+Content-Type: application/json
+
+{ "transition": "Reserve", "reason": "Booking #123" }
+
+### Add a document
+POST {{host}}/api/fleet/vehicles/{{vehicleId}}/documents
+Content-Type: application/json
+
+{ "type": "Rca", "number": "RCA-0001", "validFrom": "2026-01-01", "expiresOn": "2026-12-31" }

@@ -1,0 +1,33 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+    <PropertyGroup>
+        <!-- dotnet user-secrets: ConnectionStrings:RentCar lives here, not in appsettings. -->
+        <UserSecretsId>139e6d21-c7f4-4660-a6be-806055d06c29</UserSecretsId>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+          <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+          <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="Scalar.AspNetCore" Version="3.3.0" />
+        <PackageReference Include="Serilog.AspNetCore" Version="11.0.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\BuildingBlocks\RentCar.Shared\RentCar.Shared.csproj" />
+      <ProjectReference Include="..\Modules\RentCar.Modules.Identity\RentCar.Modules.Identity.csproj" />
+      <ProjectReference Include="..\Modules\RentCar.Modules.Partners\RentCar.Modules.Partners.csproj" />
+      <ProjectReference Include="..\Modules\RentCar.Modules.Fleet\RentCar.Modules.Fleet.csproj" />
+      <ProjectReference Include="..\Modules\RentCar.Modules.Booking\RentCar.Modules.Booking.csproj" />
+      <ProjectReference Include="..\Modules\RentCar.Modules.Pricing\RentCar.Modules.Pricing.csproj" />
+      <ProjectReference Include="..\Modules\RentCar.Modules.Payments\RentCar.Modules.Payments.csproj" />
+      <ProjectReference Include="..\Modules\RentCar.Modules.Contracts\RentCar.Modules.Contracts.csproj" />
+      <ProjectReference Include="..\Modules\RentCar.Modules.Inspections\RentCar.Modules.Inspections.csproj" />
+      <ProjectReference Include="..\Modules\RentCar.Modules.Maintenance\RentCar.Modules.Maintenance.csproj" />
+      <ProjectReference Include="..\Modules\RentCar.Modules.Notifications\RentCar.Modules.Notifications.csproj" />
+      <ProjectReference Include="..\Modules\RentCar.Modules.Reporting\RentCar.Modules.Reporting.csproj" />
+    </ItemGroup>
+
+</Project>

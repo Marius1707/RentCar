@@ -1,0 +1,13 @@
+bin/
+obj/
+/packages/
+riderModule.iml
+/_ReSharper.Caches/
+# Local file storage (drawn signatures, uploads)
+App_Data/
+
+# E2E script output (logs, PDFs)
+tests/e2e/out/
+
+# JetBrains Rider
+.idea/

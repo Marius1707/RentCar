@@ -1,0 +1,62 @@
+// Short names for the generated OpenAPI types (src/api/schema.ts - regenerate with `npm run api:generate`).
+import type { components } from './schema'
+
+type S = components['schemas']
+
+export type UserDto = S['UserDto']
+export type UserRole = S['UserRole']
+export type ClientProfileDto = S['ClientProfileDto']
+export type LoginResponse = S['LoginResponse']
+export type AuthTokensResponse = S['AuthTokensResponse']
+export type TwoFactorSetupDto = S['TwoFactorSetupDto']
+export type RegisterClientRequest = S['RegisterClientRequest']
+export type UpdateClientProfileRequest = S['UpdateClientProfileRequest']
+export type ConsentDto = S['ConsentDto']
+export type DocumentPhotoDto = S['DocumentPhotoDto']
+export type DocumentPhotoKind = S['DocumentPhotoKind']
+export type VerificationStatus = S['VerificationStatus']
+export type LoyaltyTier = S['LoyaltyTier']
+
+export type PublicLocationDto = S['PublicLocationDto']
+export type PublicVehicleDto = S['PublicVehicleDto']
+export type PublicExtraDto = S['PublicExtraDto']
+export type AvailableVehicleDto = S['AvailableVehicleDto']
+export type VehicleClass = S['VehicleClass']
+export type FuelType = S['FuelType']
+export type Transmission = S['Transmission']
+export type ExtraType = S['ExtraType']
+export type PriceQuoteDto = S['PriceQuoteDto']
+export type PriceQuoteRequest = S['PriceQuoteRequest']
+export type PriceLineDto = S['PriceLineDto']
+
+export type BookingDto = S['BookingDto']
+export type BookingSummaryDto = S['BookingSummaryDto']
+export type BookingStatus = S['BookingStatus']
+export type BookingChargeKind = S['BookingChargeKind']
+export type CancellationPreviewDto = S['CancellationPreviewDto']
+export type PaymentMethod = S['PaymentMethod']
+
+export type ContractDto = S['ContractDto']
+export type RentalContractStatus = S['RentalContractStatus']
+export type ContractVersionDto = S['ContractVersionDto']
+export type ContractAddendumDto = S['ContractAddendumDto']
+export type ContractDifference = S['ContractDifference']
+export type OtpChallengeDto = S['OtpChallengeDto']
+export type NotificationChannel = S['NotificationChannel']
+
+export type InspectionDto = S['InspectionDto']
+export type DamageDto = S['DamageDto']
+export type VehicleZone = S['VehicleZone']
+export type DocumentOtpSent = S['DocumentOtpSent']
+
+export type InvoiceDto = S['InvoiceDto']
+export type BookingPaymentsDto = S['BookingPaymentsDto']
+
+export type InAppNotificationDto = S['InAppNotificationDto']
+export type PreferenceDto = S['PreferenceDto']
+export type TopicDto = S['TopicDto']
+
+export const VEHICLE_CLASSES: VehicleClass[] = ['Economy', 'Compact', 'Suv', 'Premium', 'Van']
+export const FUEL_TYPES: FuelType[] = ['Petrol', 'Diesel', 'Hybrid', 'PlugInHybrid', 'Electric', 'Lpg']
+export const TRANSMISSIONS: Transmission[] = ['Manual', 'Automatic']
+export const ZONES: VehicleZone[] = ['Front', 'Rear', 'Left', 'Right', 'Roof', 'Interior']
