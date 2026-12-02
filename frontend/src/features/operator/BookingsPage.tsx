@@ -46,6 +46,7 @@ export function BookingsPage() {
     To: to ? new Date(`${to}T23:59:59`).toISOString() : undefined,
     OverduePickup: overduePickup || undefined,
     OverdueReturn: overdueReturn || undefined,
+    NewestFirst: true,
     Page: page,
     PageSize: PAGE_SIZE,
   }

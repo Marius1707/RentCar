@@ -214,10 +214,42 @@ internal sealed partial class DemoSeeder(
                 }
             }
 
+            await SetUpMaintenanceAsync(company, op);
             companies.Add(company);
         }
 
         return companies;
+    }
+
+    /// <summary>The fleet's maintenance plan ("X km OR Y months"), the last service of every car (so the dues vary) and an external workshop.</summary>
+    private static readonly (string Code, string Name, int Km, int Months, decimal Hours)[] PlanTasks =
+    [
+        ("OIL", "Schimb ulei și filtre", 15_000, 12, 1.5m),
+        ("BRAKES", "Verificare și întreținere frâne", 30_000, 24, 2m)
+    ];
+
+    private async Task SetUpMaintenanceAsync(Company company, SeedActor op)
+    {
+        var api = (IServiceProvider sp) => sp.GetRequiredService<IMaintenanceApi>();
+        var today = DateOnly.FromDateTime(Start);
+        await Call(op, $"maintenance plan {company.Spec.Name}", sp => api(sp).CreatePlanAsync(company.PartnerId, new PlanRequest("Plan de întreținere flotă", null, null, null, null,
+            PlanTasks.Select(t => new PlanTaskRequest(t.Code, t.Name, WorkOrderKind.ScheduledService, t.Km, t.Months, t.Hours, null)).ToList(), today)));
+        var (_, city, address) = company.Spec.Locations[0];
+        await Call(op, $"workshop {city}", sp => api(sp).CreateWorkshopAsync(company.PartnerId, new WorkshopRequest(
+            $"Service Auto {city} Demo", "Sergiu Lungu", "+373 22 400 500", $"service.{company.Spec.Key}@{DemoDomain}", address, 300 + _rng.Next(0, 5) * 25,
+            "Caroserie, vopsitorie, geometrie")));
+
+        foreach (var car in company.Cars)
+        {
+            var mileage = (await Call(op, "vehicle", sp => sp.GetRequiredService<IVehicleService>().GetAsync(car.Id)))?.Mileage ?? 0;
+            foreach (var task in PlanTasks)
+            {
+                // Done some time ago: a few cars cross the interval during the simulated months (due soon / overdue).
+                var doneAt = Math.Max(0, mileage - _rng.Next(0, task.Km * 9 / 10));
+                await Call(op, $"service record {task.Code}", sp => api(sp).RecordServiceAsync(car.Id,
+                    new ServiceRecordRequest(task.Code, today.AddMonths(-_rng.Next(1, task.Months - 4)), doneAt, "Istoric la preluarea în platformă")));
+            }
+        }
     }
 
     private async Task<Guid?> CreateStaffAsync(string email, string person, UserRole role, Guid? partnerId)
@@ -696,7 +728,9 @@ internal sealed partial class DemoSeeder(
     {
         var mechanic = car.Company.Mechanic;
         var api = (IServiceProvider sp) => sp.GetRequiredService<IMaintenanceApi>();
-        var order = await Call(mechanic, $"work order {kind}", sp => api(sp).CreateWorkOrderAsync(new CreateWorkOrderRequest(kind, car.Id, title, null, null, null, 2, null)));
+        // A periodic service is the plan's oil task: closing it records the service and moves the next due date.
+        var task = kind == WorkOrderKind.ScheduledService ? "OIL" : null;
+        var order = await Call(mechanic, $"work order {kind}", sp => api(sp).CreateWorkOrderAsync(new CreateWorkOrderRequest(kind, car.Id, title, null, null, null, 2, task)));
         if (order is null) return null;
         if (order.CurrentStep == WorkOrderStep.ScheduleWorkshop)
         {

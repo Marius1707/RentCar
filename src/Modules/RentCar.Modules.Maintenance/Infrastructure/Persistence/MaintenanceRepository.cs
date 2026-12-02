@@ -16,12 +16,7 @@ internal sealed class MaintenanceRepository(MaintenanceDbContext db) : IMaintena
 
     public async Task<IReadOnlyList<WorkOrder>> ListWorkOrdersAsync(WorkOrderFilter filter, CancellationToken cancellationToken = default)
     {
-        var query = db.WorkOrders.AsQueryable();
-        if (filter.PartnerId is { } partnerId) query = query.Where(o => o.PartnerId == partnerId);
-        if (filter.VehicleId is { } vehicleId) query = query.Where(o => o.VehicleId == vehicleId);
-        if (filter.Status is { } status) query = query.Where(o => o.Status == status);
-        if (filter.Kind is { } kind) query = query.Where(o => o.Kind == kind);
-        return await query.OrderByDescending(o => o.CreatedAtUtc).Take(200).ToListAsync(cancellationToken);
+        return await filter.Apply(db.WorkOrders.AsQueryable()).OrderByDescending(o => o.CreatedAtUtc).Take(200).ToListAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<WorkOrder>> ListClosedWorkOrdersAsync(Guid vehicleId, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default) =>

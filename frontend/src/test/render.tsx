@@ -13,6 +13,8 @@ export interface FakeCall {
   path: string
   body: unknown
   headers: Headers
+  /** The query string (with "?"), or "". */
+  search: string
 }
 
 type Handler = (call: FakeCall) => { status?: number; body?: unknown; headers?: Record<string, string> } | undefined
@@ -24,7 +26,7 @@ export function fakeFetch(handlers: Record<string, Handler>) {
     const request = input instanceof Request ? input : new Request(String(input), init)
     const url = new URL(request.url)
     const text = request.method === 'GET' || request.method === 'HEAD' ? '' : await request.text()
-    const call: FakeCall = { method: request.method, path: url.pathname, body: text ? JSON.parse(text) : null, headers: request.headers }
+    const call: FakeCall = { method: request.method, path: url.pathname, search: url.search, body: text ? JSON.parse(text) : null, headers: request.headers }
     calls.push(call)
     const handler = handlers[`${request.method} ${url.pathname}`]
     const result = handler?.(call) ?? { status: 404, body: { title: 'NotFound', status: 404, detail: `No fake for ${request.method} ${url.pathname}` } }

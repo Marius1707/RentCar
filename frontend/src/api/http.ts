@@ -1,6 +1,7 @@
 // The HTTP layer: JWT on every call, automatic refresh (one refresh in flight, the failed call retried once),
 // failures as ApiError. Created once at startup (main.tsx) and handed to the app through ApiProvider.
 import createClient from 'openapi-fetch'
+import { withPartnerScope } from './partnerScope'
 import type { paths } from './schema'
 import { ApiError, networkError } from './errors'
 import type { AuthTokensResponse } from './types'
@@ -48,7 +49,8 @@ export function createApi(session: SessionStore, options: ApiOptions = {}) {
     return refreshing
   }
 
-  const withToken = (request: Request): Request => {
+  const withToken = (original: Request): Request => {
+    const request = withPartnerScope(original, session.staffPartnerId)
     const token = session.current?.accessToken
     if (token) request.headers.set('Authorization', `Bearer ${token}`)
     return request

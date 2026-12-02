@@ -1,4 +1,5 @@
 import { useAuth } from '../../auth/AuthProvider'
+import { useStaffPartner } from '../../auth/useStaffPartner'
 import type { components } from '../../api/schema'
 
 type S = components['schemas']
@@ -27,7 +28,8 @@ export type UserDto = S['UserDto']
 /** The operator's company: every operator page works on it (the backend proxies enforce it too). */
 export function useOperatorPartner(): string | null {
   const { user } = useAuth()
-  return user?.partnerId ?? null
+  const { partnerId } = useStaffPartner() // an Admin: the company chosen in the header
+  return user?.partnerId ?? partnerId
 }
 
 export const opKeys = {

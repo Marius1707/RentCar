@@ -43,6 +43,10 @@ export function useNotificationsHub(): boolean {
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all })
       notifications.show({ title: notification.title, message: notification.body, color: 'blue', autoClose: 7000 })
     })
+    // Staff of a company also get "partnerEvent" (something happened in the company): the operator screens refresh
+    connection.on('partnerEvent', () => {
+      void queryClient.invalidateQueries({ queryKey: ['op'] })
+    })
     connection.onreconnecting(() => setConnected(false))
     connection.onreconnected(() => {
       setConnected(true)

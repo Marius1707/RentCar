@@ -147,6 +147,7 @@ internal sealed class PrivacyService(
     IEnumerable<IPersonalDataExporter> exporters,
     ICustomerBookingActivity bookings,
     IRequestOrigin origin,
+    IIdentityAdminRepository requests,
     IOptions<IdentityPrivacyOptions> options,
     TimeProvider timeProvider,
     IValidator<DocumentPhotoRequest> photoValidator,
@@ -201,9 +202,9 @@ internal sealed class PrivacyService(
         var user = target.Value;
 
         using var buffer = new MemoryStream();
+        var sections = new List<string>();
         using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
         {
-            var sections = new List<string>();
             foreach (var exporter in exporters.OrderBy(e => e.Section))
             {
                 var data = await exporter.ExportAsync(user.Id, ct);
@@ -230,6 +231,9 @@ internal sealed class PrivacyService(
             }, Json), ct);
         }
 
+        requests.Add(Domain.Admin.PrivacyRequest.Record(user.Id, Domain.Admin.PrivacyRequestKind.Export, currentUser.UserId, Domain.Admin.PrivacyRequestStatus.Completed,
+            $"{sections.Count} secțiuni, {user.DocumentPhotos.Count} poze de acte", UtcNow));
+        await requests.SaveChangesAsync(ct);
         logger.LogInformation("Personal data export of {UserId} by {RequestedBy}", user.Id, currentUser.UserId);
         return new PersonalDataExport(buffer.ToArray(), $"rentcar-date-personale-{user.Id:N}.zip");
     }
@@ -242,10 +246,12 @@ internal sealed class PrivacyService(
         if (user.ClientProfile is null) return UserErrors.NotAClient;
 
         var activity = (await bookings.GetAsync([user.Id], ct)).FirstOrDefault();
-        if (activity?.HasOpenBookings == true) return UserErrors.OpenBookings;
+        if (activity?.HasOpenBookings == true) return await RefusedAsync(user, UserErrors.OpenBookings, ct);
 
         var anonymized = user.Anonymize(UtcNow); // raises CustomerErasedIntegrationEvent (outbox) for the other modules
-        if (anonymized.IsFailure) return anonymized.Error;
+        if (anonymized.IsFailure) return await RefusedAsync(user, anonymized.Error, ct);
+        requests.Add(Domain.Admin.PrivacyRequest.Record(user.Id, Domain.Admin.PrivacyRequestKind.Erasure, currentUser.UserId, Domain.Admin.PrivacyRequestStatus.Completed,
+            $"{anonymized.Value.Count} fișiere șterse", UtcNow)); // saved with the anonymization (same DbContext)
 
         var saved = await users.SaveChangesAsync(ct);
         if (saved.IsFailure) return saved.Error;
@@ -253,6 +259,14 @@ internal sealed class PrivacyService(
         foreach (var key in anonymized.Value) await files.DeleteAsync(key, ct);
         logger.LogInformation("Personal data of {UserId} erased (requested by {RequestedBy})", user.Id, currentUser.UserId);
         return new ErasureResultDto(user.Id, user.AnonymizedAt!.Value);
+    }
+
+    /// <summary>A refused erasure is recorded too (the Admin sees why), then the error is returned.</summary>
+    private async Task<Error> RefusedAsync(User user, Error error, CancellationToken ct)
+    {
+        requests.Add(Domain.Admin.PrivacyRequest.Record(user.Id, Domain.Admin.PrivacyRequestKind.Erasure, currentUser.UserId, Domain.Admin.PrivacyRequestStatus.Refused, error.Message, UtcNow));
+        await requests.SaveChangesAsync(ct);
+        return error;
     }
 
     private static IReadOnlyList<ConsentDto> Consents(User user) =>

@@ -24,7 +24,7 @@ internal sealed class InMemoryMaintenanceRepository : IMaintenanceRepository
     public Task<WorkOrder?> GetWorkOrderForDamageCaseAsync(Guid damageCaseId, CancellationToken ct = default) => Task.FromResult(WorkOrders.FirstOrDefault(o => o.DamageCaseId == damageCaseId));
 
     public Task<IReadOnlyList<WorkOrder>> ListWorkOrdersAsync(WorkOrderFilter filter, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<WorkOrder>>(WorkOrders.Where(o => filter.PartnerId is null || o.PartnerId == filter.PartnerId).ToList());
+        Task.FromResult<IReadOnlyList<WorkOrder>>(filter.Apply(WorkOrders.AsQueryable()).ToList());
 
     public Task<IReadOnlyList<WorkOrder>> ListClosedWorkOrdersAsync(Guid vehicleId, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<WorkOrder>>(WorkOrders.Where(o => o.VehicleId == vehicleId && o.Status == WorkOrderStatus.Closed && o.ClosedAt >= fromUtc && o.ClosedAt < toUtc).ToList());

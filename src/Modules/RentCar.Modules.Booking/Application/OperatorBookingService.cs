@@ -10,6 +10,9 @@ namespace RentCar.Modules.Bookings.Application;
 /// <summary>Operator back-office. Controllers get it through <see cref="TenantBookingOperatorServiceProxy"/>.</summary>
 public interface IBookingOperatorService
 {
+    /// <summary>The audit journal of every booking (filters, pages).</summary>
+    Task<Result<PagedResult<GlobalAuditEntryDto>>> SearchAuditAsync(AuditSearchQuery query, CancellationToken cancellationToken = default);
+
     Task<Result<PagedResult<OperatorBookingListItemDto>>> ListAsync(OperatorBookingQuery query, CancellationToken cancellationToken = default);
 
     Task<Result<BookingDto>> GetAsync(Guid bookingId, CancellationToken cancellationToken = default);
@@ -144,6 +147,14 @@ internal sealed class OperatorBookingService(
         return booking is null ? BookingErrors.NotFound(bookingId) : booking.ToDto();
     }
 
+    public async Task<Result<PagedResult<GlobalAuditEntryDto>>> SearchAuditAsync(AuditSearchQuery query, CancellationToken cancellationToken = default)
+    {
+        query = query with { Page = Math.Max(1, query.Page), PageSize = Math.Clamp(query.PageSize, 1, 200) };
+        var (items, total) = await repository.SearchAuditAsync(query, cancellationToken);
+        return new PagedResult<GlobalAuditEntryDto>(items.Select(a => new GlobalAuditEntryDto(a.Id, a.BookingId, a.PartnerId, a.Action, a.Kind, a.Parameters, a.Succeeded,
+            a.ErrorCode, a.IsUndone, a.PerformedBy, a.PerformedByRole, a.PerformedAt)).ToList(), query.Page, query.PageSize, total);
+    }
+
     public async Task<Result<IReadOnlyList<AuditEntryDto>>> GetAuditAsync(Guid bookingId, CancellationToken cancellationToken = default) =>
         Result.Success<IReadOnlyList<AuditEntryDto>>((await repository.ListAuditAsync(bookingId, cancellationToken)).Select(a => a.ToDto()).ToList());
 
@@ -230,6 +241,13 @@ internal sealed class TenantBookingOperatorServiceProxy(IBookingOperatorService 
 
         // Whatever partner filter was sent, an operator only lists its own company.
         return inner.ListAsync(query with { PartnerId = ownPartnerId }, ct);
+    }
+
+    public Task<Result<PagedResult<GlobalAuditEntryDto>>> SearchAuditAsync(AuditSearchQuery query, CancellationToken ct = default)
+    {
+        if (currentUser.IsAdmin()) return inner.SearchAuditAsync(query, ct);
+        if (!IsStaff || currentUser.PartnerId is not { } ownPartnerId) return Task.FromResult<Result<PagedResult<GlobalAuditEntryDto>>>(BookingErrors.Forbidden);
+        return inner.SearchAuditAsync(query with { PartnerId = ownPartnerId }, ct);
     }
 
     public Task<Result<BookingDto>> GetAsync(Guid id, CancellationToken ct = default) => Guarded(id, () => inner.GetAsync(id, ct), ct);

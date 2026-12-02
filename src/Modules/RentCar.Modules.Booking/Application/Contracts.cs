@@ -83,6 +83,9 @@ public sealed record OperatorBookingQuery
     /// <summary>Active rentals whose return time has passed (late returns).</summary>
     public bool OverdueReturn { get; init; }
 
+    /// <summary>Latest pickup first (the booking table); otherwise the earliest pickup first (today's lists).</summary>
+    public bool NewestFirst { get; init; }
+
     public Guid? CustomerId { get; init; }
 
     /// <summary>Part of the booking id, the client's name / e-mail / phone, or the vehicle's plate / make / model.</summary>
@@ -208,6 +211,45 @@ public sealed record AuditEntryDto(
     Guid? PerformedBy,
     string? PerformedByRole,
     DateTime PerformedAt);
+
+/// <summary>The global audit journal of the booking commands (Admin: every company; Operator: its own).</summary>
+public sealed record AuditSearchQuery
+{
+    public Guid? PartnerId { get; init; }
+
+    public Guid? BookingId { get; init; }
+
+    /// <summary>Exact command name, e.g. "Confirm", "Cancel".</summary>
+    public string? Action { get; init; }
+
+    public Guid? PerformedBy { get; init; }
+
+    public bool? Succeeded { get; init; }
+
+    public DateTime? From { get; init; }
+
+    public DateTime? To { get; init; }
+
+    public int Page { get; init; } = 1;
+
+    public int PageSize { get; init; } = 50;
+
+    /// <summary>The conditions (shared by the EF repository and the in-memory one of the tests).</summary>
+    public IQueryable<BookingAuditEntry> Apply(IQueryable<BookingAuditEntry> entries)
+    {
+        if (PartnerId is { } partnerId) entries = entries.Where(a => a.PartnerId == partnerId);
+        if (BookingId is { } bookingId) entries = entries.Where(a => a.BookingId == bookingId);
+        if (!string.IsNullOrWhiteSpace(Action)) entries = entries.Where(a => a.Action == Action);
+        if (PerformedBy is { } by) entries = entries.Where(a => a.PerformedBy == by);
+        if (Succeeded is { } ok) entries = entries.Where(a => a.Succeeded == ok);
+        if (From is { } from) entries = entries.Where(a => a.PerformedAt >= from);
+        if (To is { } to) entries = entries.Where(a => a.PerformedAt < to);
+        return entries;
+    }
+}
+
+public sealed record GlobalAuditEntryDto(Guid Id, Guid BookingId, Guid PartnerId, string Action, AuditEntryKind Kind, string Parameters, bool Succeeded,
+    string? ErrorCode, bool IsUndone, Guid? PerformedBy, string? PerformedByRole, DateTime PerformedAt);
 
 public sealed record BookingPolicyDto(Guid PartnerId, bool IsDefault, BookingPolicyRequest Settings);
 

@@ -253,6 +253,45 @@ public sealed class User : AggregateRoot
         RecoveryCodeHashes = [];
     }
 
+    // ---- Administration (Admin only; recorded in the audit journal) ----
+
+    /// <summary>The account can no longer sign in; its sessions (refresh tokens) end now.</summary>
+    public Result Deactivate(DateTime utcNow)
+    {
+        if (!IsActive) return Admin.AdminErrors.AlreadyInactive;
+        IsActive = false;
+        RevokeAllRefreshTokens(utcNow);
+        return Result.Success();
+    }
+
+    public Result Activate()
+    {
+        if (IsAnonymized) return Admin.AdminErrors.Anonymized;
+        if (IsActive) return Admin.AdminErrors.AlreadyActive;
+        IsActive = true;
+        return Result.Success();
+    }
+
+    /// <summary>Ends a lockout after too many failed sign-ins (and forgets the failed attempts).</summary>
+    public void Unlock()
+    {
+        AccessFailedCount = 0;
+        LockoutEndUtc = null;
+    }
+
+    /// <summary>
+    /// The user lost the authenticator: 2FA is removed and every session ends. A role that requires 2FA (Admin, Operator)
+    /// is asked to set it up again at the next sign-in.
+    /// </summary>
+    public Result ResetTwoFactor(DateTime utcNow)
+    {
+        if (!TwoFactorEnabled && PendingTwoFactorSecret is null) return Admin.AdminErrors.TwoFactorNotEnabled;
+        DisableTwoFactor();
+        LastTotpTimeStep = 0;
+        RevokeAllRefreshTokens(utcNow);
+        return Result.Success();
+    }
+
     /// <summary>Accepts a TOTP code's time step once (replay protection).</summary>
     public bool AcceptTotpStep(long timeStep)
     {

@@ -35,6 +35,9 @@ public interface IBookingRepository
 
     Task<IReadOnlyList<BookingAuditEntry>> ListAuditAsync(Guid bookingId, CancellationToken cancellationToken = default);
 
+    /// <summary>The journal of every booking, newest first (global audit).</summary>
+    Task<(IReadOnlyList<BookingAuditEntry> Items, int TotalCount)> SearchAuditAsync(AuditSearchQuery query, CancellationToken cancellationToken = default);
+
     /// <summary>The most recent successful execution (not an undo) on the booking.</summary>
     Task<BookingAuditEntry?> GetLastExecutionAsync(Guid bookingId, CancellationToken cancellationToken = default);
 

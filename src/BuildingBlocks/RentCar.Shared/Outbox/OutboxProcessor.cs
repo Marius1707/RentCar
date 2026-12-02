@@ -124,6 +124,9 @@ public sealed class OutboxProcessor(
 /// <summary>Counters of a module's outbox (health checks).</summary>
 public sealed record OutboxStats(string Module, int Pending, int DeadLettered, DateTime? OldestPendingUtc);
 
+/// <summary>An undelivered outbox message, for the Admin's outbox monitor (the content is not shown: it may hold personal data).</summary>
+public sealed record OutboxMessageDto(Guid Id, string Module, string Type, DateTime OccurredOnUtc, int Attempts, DateTime NextAttemptAtUtc, string? LastError, bool IsDeadLettered);
+
 /// <summary>One module's outbox, as registered by <see cref="OutboxServiceCollectionExtensions.AddOutbox{TContext}"/>.</summary>
 public interface IOutboxRegistration
 {
@@ -133,6 +136,15 @@ public interface IOutboxRegistration
     Task<int> DrainAsync(CancellationToken cancellationToken = default);
 
     Task<OutboxStats> GetStatsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The undelivered messages: the dead-lettered ones, or the ones still waiting (oldest first).</summary>
+    Task<IReadOnlyList<OutboxMessageDto>> ListAsync(bool deadLettered, int take = 100, CancellationToken cancellationToken = default);
+
+    /// <summary>Puts a message back in the queue (false when it is unknown or already delivered).</summary>
+    Task<bool> RetryAsync(Guid messageId, CancellationToken cancellationToken = default);
+
+    /// <summary>Puts every dead-lettered message back in the queue; returns how many.</summary>
+    Task<int> RetryDeadLetteredAsync(CancellationToken cancellationToken = default);
 }
 
 internal sealed class OutboxRegistration<TContext>(
@@ -172,6 +184,38 @@ internal sealed class OutboxRegistration<TContext>(
             await pending.CountAsync(cancellationToken),
             await messages.CountAsync(m => m.IsDeadLettered, cancellationToken),
             await pending.OrderBy(m => m.OccurredOnUtc).Select(m => (DateTime?)m.OccurredOnUtc).FirstOrDefaultAsync(cancellationToken));
+    }
+
+    public async Task<IReadOnlyList<OutboxMessageDto>> ListAsync(bool deadLettered, int take = 100, CancellationToken cancellationToken = default)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<TContext>().Set<OutboxMessage>().AsNoTracking()
+            .Where(m => m.ProcessedOnUtc == null && m.IsDeadLettered == deadLettered)
+            .OrderBy(m => m.OccurredOnUtc)
+            .Take(Math.Clamp(take, 1, 500))
+            .Select(m => new OutboxMessageDto(m.Id, Module, m.Type, m.OccurredOnUtc, m.Attempts, m.NextAttemptAtUtc, m.LastError, m.IsDeadLettered))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<bool> RetryAsync(Guid messageId, CancellationToken cancellationToken = default)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<TContext>();
+        var message = await db.Set<OutboxMessage>().FirstOrDefaultAsync(m => m.Id == messageId, cancellationToken);
+        if (message is null || !message.Requeue(timeProvider.GetUtcNow().UtcDateTime)) return false;
+        await db.SaveOutboxAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<int> RetryDeadLetteredAsync(CancellationToken cancellationToken = default)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<TContext>();
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var messages = await db.Set<OutboxMessage>().Where(m => m.ProcessedOnUtc == null && m.IsDeadLettered).ToListAsync(cancellationToken);
+        foreach (var message in messages) message.Requeue(now);
+        if (messages.Count > 0) await db.SaveOutboxAsync(cancellationToken);
+        return messages.Count;
     }
 }
 

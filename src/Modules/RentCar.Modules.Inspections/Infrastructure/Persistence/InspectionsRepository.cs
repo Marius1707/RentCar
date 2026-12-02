@@ -18,14 +18,7 @@ internal sealed class InspectionsRepository(InspectionsDbContext db) : IInspecti
 
     public async Task<IReadOnlyList<Inspection>> ListAsync(InspectionFilter filter, CancellationToken cancellationToken = default)
     {
-        var query = db.Inspections.AsQueryable();
-        if (filter.PartnerId is { } partnerId) query = query.Where(i => i.PartnerId == partnerId);
-        if (filter.BookingId is { } bookingId) query = query.Where(i => i.BookingId == bookingId);
-        if (filter.VehicleId is { } vehicleId) query = query.Where(i => i.VehicleId == vehicleId);
-        if (filter.Kind is { } kind) query = query.Where(i => i.Kind == kind);
-        if (filter.Status is { } status) query = query.Where(i => i.Status == status);
-        if (filter.CustomerId is { } customerId) query = query.Where(i => i.CustomerId == customerId);
-        return await query.OrderByDescending(i => i.StartedAt).Take(200).ToListAsync(cancellationToken);
+        return await filter.Apply(db.Inspections.AsQueryable()).OrderByDescending(i => i.StartedAt).Take(200).ToListAsync(cancellationToken);
     }
 
     public void Add(Inspection inspection) => db.Inspections.Add(inspection);

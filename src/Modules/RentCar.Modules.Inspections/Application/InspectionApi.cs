@@ -62,6 +62,9 @@ public interface IInspectionApi
 
     Task<Result<DamageRateCardDto>> GetRateCardAsync(Guid partnerId, CancellationToken cancellationToken = default);
 
+    /// <summary>The inspections of a local day (default today): pickups, returns (with the overdue ones) and open quality checks.</summary>
+    Task<Result<InspectionAgendaDto>> GetAgendaAsync(Guid? partnerId, DateOnly? date, CancellationToken cancellationToken = default);
+
     Task<Result<DamageRateCardDto>> UpdateRateCardAsync(Guid partnerId, DamageRateCardRequest request, CancellationToken cancellationToken = default);
 }
 
@@ -72,8 +75,12 @@ internal sealed class InspectionApi(
     InspectionConfirmationService confirmations,
     InspectionReportService reports,
     DamageRateCardProvider rateCards,
+    InspectionAgendaService agenda,
     IServiceProvider validators) : IInspectionApi
 {
+    public async Task<Result<InspectionAgendaDto>> GetAgendaAsync(Guid? partnerId, DateOnly? date, CancellationToken ct = default) =>
+        await agenda.GetAsync(partnerId, date, ct);
+
     public async Task<InspectionOwner?> GetOwnerAsync(Guid inspectionId, CancellationToken ct = default) => (await repository.GetAsync(inspectionId, ct))?.Owner();
 
     public Task<Guid?> GetPartnerForNewAsync(CreateInspectionRequest request, CancellationToken ct = default) => workflow.PartnerOfAsync(request, ct);
@@ -259,6 +266,11 @@ internal sealed class TenantInspectionApiProxy(IInspectionApi inner, ICurrentUse
 
     public Task<Result<DamageCaseDto>> WaiveCaseAsync(Guid caseId, WaiveRequest request, CancellationToken ct = default) =>
         Case(caseId, [UserRole.Admin, UserRole.Operator], () => inner.WaiveCaseAsync(caseId, request, ct), ct);
+
+    public Task<Result<InspectionAgendaDto>> GetAgendaAsync(Guid? partnerId, DateOnly? date, CancellationToken ct = default) =>
+        user.IsInRole(Staff) && Scope(partnerId) is var (ok, scoped) && ok
+            ? inner.GetAgendaAsync(scoped, date, ct)
+            : Task.FromResult<Result<InspectionAgendaDto>>(InspectionErrors.Forbidden);
 
     public Task<Result<DamageRateCardDto>> GetRateCardAsync(Guid partnerId, CancellationToken ct = default) =>
         RateCardAllowed(partnerId) is { } error ? Task.FromResult<Result<DamageRateCardDto>>(error) : inner.GetRateCardAsync(partnerId, ct);

@@ -151,6 +151,11 @@ public sealed class DamageCase : AggregateRoot
 
     public string? EstimateNote { get; private set; }
 
+    /// <summary>Breakdown of the mechanic's estimate (optional): parts and labour.</summary>
+    public decimal? EstimatedPartsCost { get; private set; }
+
+    public decimal? EstimatedLaborCost { get; private set; }
+
     public Guid? EstimatedBy { get; private set; }
 
     public DateTime? EstimatedAt { get; private set; }
@@ -183,10 +188,15 @@ public sealed class DamageCase : AggregateRoot
         new(inspection, damage, suggestedCost, currency, coveredByInsurance, isLate: true, utcNow);
 
     /// <summary>Mechanic's estimate (can be revised until the operator approves).</summary>
-    public Result Estimate(decimal amount, string? note, Guid? mechanicId, DateTime utcNow)
+    public Result Estimate(decimal amount, string? note, Guid? mechanicId, DateTime utcNow, decimal? partsCost = null, decimal? laborCost = null)
     {
         if (Status is not (DamageCaseStatus.Open or DamageCaseStatus.Estimated)) return InspectionErrors.CaseTransition(Status, "estimate");
-        if (amount < 0) return InspectionErrors.InvalidAmount;
+        if (amount < 0 || partsCost < 0 || laborCost < 0) return InspectionErrors.InvalidAmount;
+        if ((partsCost.HasValue || laborCost.HasValue) && Money((partsCost ?? 0) + (laborCost ?? 0)) != Money(amount)) return InspectionErrors.InvalidAmount;
+
+        (EstimatedPartsCost, EstimatedLaborCost) = partsCost.HasValue || laborCost.HasValue
+            ? (Money(partsCost ?? 0), Money(laborCost ?? 0))
+            : ((decimal?)null, (decimal?)null);
 
         EstimatedCost = Money(amount);
         EstimateNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();

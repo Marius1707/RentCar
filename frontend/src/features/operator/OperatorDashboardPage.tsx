@@ -7,7 +7,6 @@ import { IconCar, IconCash, IconChartBar, IconClock, IconTool } from '@tabler/ic
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useApi } from '../../api/ApiProvider'
 import { unwrap } from '../../api/http'
-import { BookingStatusBadge } from '../../components/badges'
 import { ErrorAlert } from '../../components/feedback'
 import { formatDate, formatDateTime, formatMoney, formatTime, shortId } from '../../lib/format'
 import { localDayStartUtc, useOperatorPartner, type OperatorBookingRow } from './common'
@@ -65,7 +64,9 @@ function BookingRows({ rows, time, action }: { rows: OperatorBookingRow[]; time:
               {action === 'handover' ? t('op.dashboard.handover') : t('op.dashboard.takeBack')}
             </Anchor>
           ) : (
-            <BookingStatusBadge status={b.status} size="sm" />
+            <Text size="xs" fw={600} style={{ whiteSpace: 'nowrap' }}>
+              {formatMoney(b.totalPrice, b.currency)}
+            </Text>
           )}
         </Group>
       ))}
@@ -187,9 +188,12 @@ export function OperatorDashboardPage() {
                 <Anchor component={Link} to={`/staff/bookings/${b.id}`} size="sm">
                   {b.registrationNumber} · {b.customerName}
                 </Anchor>
-                <Badge color="red" variant="light" leftSection={<IconClock size={12} />}>
-                  {t('op.dashboard.hoursLate', { hours: Math.round((Date.now() - Date.parse(b.returnAt)) / 3_600_000) })}
-                </Badge>
+                <Group gap={4} wrap="nowrap">
+                  <IconClock size={12} color="var(--mantine-color-red-6)" />
+                  <Text size="xs" c="red" fw={600} style={{ whiteSpace: 'nowrap' }}>
+                    {t('op.dashboard.hoursLate', { hours: Math.round((Date.now() - Date.parse(b.returnAt)) / 3_600_000) })}
+                  </Text>
+                </Group>
               </Group>
             ))}
           </Stack>

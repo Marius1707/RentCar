@@ -1,16 +1,19 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, Group, List, Select, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core'
+import { Alert, Button, Card, Group, List, Select, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
-import { IconFileSpreadsheet, IconFileText, IconFileTypeCsv, IconReportAnalytics } from '@tabler/icons-react'
+import { IconDatabaseCog, IconFileSpreadsheet, IconFileText, IconFileTypeCsv, IconMailForward, IconReportAnalytics } from '@tabler/icons-react'
 import dayjs from 'dayjs'
 import { useApi } from '../../api/ApiProvider'
 import { ApiError } from '../../api/errors'
-import { saveBlob } from '../../api/http'
+import { saveBlob, unwrap } from '../../api/http'
 import { Empty, ErrorAlert, PageLoader, useNotifyError } from '../../components/feedback'
 import { formatDate, formatMoney } from '../../lib/format'
+import { useAuth } from '../../auth/AuthProvider'
+import { usePartners } from '../admin/common'
 import { opKeys, useOperatorPartner } from './common'
+import { ConfirmAction } from './components'
 import { StatTile } from './components'
 
 export const REPORT_KINDS = ['occupancy', 'revenue', 'maintenance-costs', 'damages', 'extras', 'cancellations', 'weekly-summary'] as const
@@ -26,9 +29,11 @@ export interface ReportDocument {
   to: string
   currency: string
   generatedAtLocal: string
-  filters: { key: string; value: string }[]
-  kpis: { key: string; label: string; value: number; type: ColumnType }[]
-  sections: { key: string; title: string; columns: { key: string; title: string; type: ColumnType }[]; rows: unknown[][]; totals?: unknown[] | null }[]
+  filters: Record<string, string>
+  /** The KPIs with their label and type (kpis is the same as a key → value map). */
+  kpiList: { key: string; label: string; value: number; type: ColumnType }[]
+  /** Each row and the totals are objects keyed by the column keys. */
+  sections: { key: string; title: string; columns: { key: string; title: string; type: ColumnType }[]; rows: Record<string, unknown>[]; totals?: Record<string, unknown> | null }[]
   notes: string[]
 }
 
@@ -49,7 +54,13 @@ export function formatCell(value: unknown, type: ColumnType, currency: string): 
 export function ReportsPage() {
   const { t } = useTranslation()
   const api = useApi()
-  const partnerId = useOperatorPartner()
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'Admin'
+  const scopedPartner = useOperatorPartner()
+  const partners = usePartners()
+  // An operator: its company. An Admin: a chosen company, or every company (global reports).
+  const [chosenPartner, setChosenPartner] = useState<string | null>(scopedPartner)
+  const partnerId = isAdmin ? chosenPartner : scopedPartner
   const notifyError = useNotifyError()
   const [kind, setKind] = useState<ReportKind>('revenue')
   const [range, setRange] = useState<[string | null, string | null]>([dayjs().subtract(30, 'day').format('YYYY-MM-DD'), dayjs().format('YYYY-MM-DD')])
@@ -66,6 +77,7 @@ export function ReportsPage() {
 
   const queryString = (format: string) => {
     const q = new URLSearchParams({ format, granularity, groupBy })
+    if (isAdmin && partnerId) q.set('partnerId', partnerId)
     if (range[0]) q.set('from', range[0].slice(0, 10))
     if (range[1]) q.set('to', range[1].slice(0, 10))
     if (locationId) q.set('locationId', locationId)
@@ -97,6 +109,17 @@ export function ReportsPage() {
         <Group align="flex-end" wrap="wrap">
           <Select label={t('op.reports.report')} data={REPORT_KINDS.map((k) => ({ value: k, label: t(`op.reports.kind.${k}`) }))} value={kind} onChange={(v) => v && setKind(v as ReportKind)} allowDeselect={false} w={240} />
           <DatePickerInput type="range" label={t('op.reports.period')} value={range} onChange={setRange} valueFormat="DD.MM.YYYY" w={240} />
+          {isAdmin && (
+            <Select
+              label={t('adm.reports.partner')}
+              placeholder={t('adm.reports.allPartners')}
+              data={(partners.data?.items ?? []).map((p) => ({ value: p.id, label: p.name }))}
+              value={chosenPartner}
+              onChange={(v) => (setChosenPartner(v), setLocationId(null))}
+              clearable
+              w={220}
+            />
+          )}
           <Select label={t('op.reports.location')} placeholder={t('op.common.all')} clearable data={(locations.data ?? []).map((l) => ({ value: l.id, label: l.name }))} value={locationId} onChange={setLocationId} w={200} />
           <Select label={t('op.reports.granularity')} data={['Day', 'Week', 'Month'].map((g) => ({ value: g, label: t(`op.reports.granularityName.${g}`) }))} value={granularity} onChange={(v) => v && setGranularity(v)} allowDeselect={false} w={140} />
           {kind === 'revenue' && (
@@ -122,6 +145,8 @@ export function ReportsPage() {
         </Group>
       </Card>
 
+      {isAdmin && <AdminReportTools partnerId={partnerId} />}
+
       {!submitted ? (
         <Empty icon={<IconReportAnalytics />} title={t('op.reports.title')} description={t('op.reports.chooseHint')} />
       ) : report.isError ? (
@@ -136,9 +161,9 @@ export function ReportsPage() {
               {doc.scope} · {formatDate(doc.from)} – {formatDate(doc.to)}
             </Text>
           </div>
-          {doc.kpis.length > 0 && (
+          {doc.kpiList.length > 0 && (
             <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }}>
-              {doc.kpis.map((k) => (
+              {doc.kpiList.map((k) => (
                 <StatTile key={k.key} label={k.label} value={formatCell(k.value, k.type, doc.currency)} />
               ))}
             </SimpleGrid>
@@ -167,18 +192,18 @@ export function ReportsPage() {
                     <Table.Tbody>
                       {section.rows.map((row, i) => (
                         <Table.Tr key={i}>
-                          {section.columns.map((c, j) => (
+                          {section.columns.map((c) => (
                             <Table.Td key={c.key} ta={c.type === 'Text' ? undefined : 'right'}>
-                              {formatCell(row[j], c.type, doc.currency)}
+                              {formatCell(row[c.key], c.type, doc.currency)}
                             </Table.Td>
                           ))}
                         </Table.Tr>
                       ))}
                       {section.totals && (
                         <Table.Tr fw={700}>
-                          {section.columns.map((c, j) => (
+                          {section.columns.map((c) => (
                             <Table.Td key={c.key} ta={c.type === 'Text' ? undefined : 'right'}>
-                              {section.totals![j] == null ? '' : formatCell(section.totals![j], c.type, doc.currency)}
+                              {section.totals![c.key] == null ? '' : formatCell(section.totals![c.key], c.type, doc.currency)}
                             </Table.Td>
                           ))}
                         </Table.Tr>
@@ -204,5 +229,72 @@ export function ReportsPage() {
         </Stack>
       )}
     </Stack>
+  )
+}
+
+/** Admin: the weekly report e-mail run by hand (idempotent per week) and the rebuild of Reporting's read model. */
+function AdminReportTools({ partnerId }: { partnerId: string | null }) {
+  const { t } = useTranslation()
+  const api = useApi()
+  const [weekStart, setWeekStart] = useState<string | null>(dayjs().startOf('week').add(1, 'day').subtract(7, 'day').format('YYYY-MM-DD'))
+  const weekly = useMutation({
+    mutationFn: () =>
+      unwrap(api.client.POST('/api/reporting/scheduled/weekly/run', { params: { query: { weekStart: weekStart ?? undefined, partnerId: partnerId ?? undefined } } })),
+  })
+  const [rebuilt, setRebuilt] = useState<{ bookings: number; invoices: number; workOrders: number; durationMs: number } | null>(null)
+
+  return (
+    <Card withBorder radius="md">
+      <Title order={5} mb="sm">
+        {t('adm.reports.tools')}
+      </Title>
+      <SimpleGrid cols={{ base: 1, md: 2 }}>
+        <Stack gap="xs">
+          <Text size="sm" fw={600}>
+            {t('adm.reports.weekly')}
+          </Text>
+          <Text size="xs" c="dimmed">
+            {t('adm.reports.weeklyHint')}
+          </Text>
+          <Group align="flex-end">
+            <DatePickerInput label={t('adm.reports.weekStart')} value={weekStart} onChange={setWeekStart} valueFormat="DD.MM.YYYY" w={170} />
+            <Button leftSection={<IconMailForward size={16} />} onClick={() => weekly.mutate()} loading={weekly.isPending} disabled={!weekStart} data-testid="run-weekly">
+              {t('adm.reports.runWeekly')}
+            </Button>
+          </Group>
+          {weekly.isError && <ErrorAlert error={weekly.error} />}
+          {weekly.data && (
+            <Alert color={weekly.data.alreadySent ? 'yellow' : 'teal'}>
+              {weekly.data.alreadySent
+                ? t('adm.reports.weeklyAlready', { from: formatDate(weekly.data.weekStart), to: formatDate(weekly.data.weekEnd) })
+                : t('adm.reports.weeklySent', { reports: weekly.data.reports, recipients: weekly.data.recipients })}
+            </Alert>
+          )}
+        </Stack>
+        <Stack gap="xs">
+          <Text size="sm" fw={600}>
+            {t('adm.reports.rebuild')}
+          </Text>
+          <Text size="xs" c="dimmed">
+            {t('adm.reports.rebuildHint')}
+          </Text>
+          <Group>
+            <ConfirmAction
+              label={t('adm.reports.rebuildButton')}
+              color="orange"
+              leftSection={<IconDatabaseCog size={16} />}
+              message={t('adm.reports.rebuildConfirm')}
+              onConfirm={async () => setRebuilt(await unwrap(api.client.POST('/api/reporting/projections/rebuild', {})))}
+              data-testid="rebuild"
+            />
+          </Group>
+          {rebuilt && (
+            <Alert color="teal" data-testid="rebuilt">
+              {t('adm.reports.rebuilt', { bookings: rebuilt.bookings, invoices: rebuilt.invoices, workOrders: rebuilt.workOrders, ms: rebuilt.durationMs })}
+            </Alert>
+          )}
+        </Stack>
+      </SimpleGrid>
+    </Card>
   )
 }

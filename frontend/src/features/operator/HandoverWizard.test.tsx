@@ -17,7 +17,7 @@ const booking = {
   startedAt: null, returnedAt: null, rebookedFromId: null, createdAt: '2026-12-01T07:00:00Z', paymentMethod: 'Cash', pickupMileage: null, pickupFuelLevel: null,
 }
 const client = {
-  id: CLIENT, email: 'maria@demo.md', firstName: 'Maria', lastName: 'Popa', role: 'Client', partnerId: null, isActive: true, createdAt: '', preferredLanguage: 'ro', twoFactorEnabled: false,
+  id: CLIENT, email: 'maria@demo.md', firstName: 'Maria', lastName: 'Popa', role: 'Client', partnerId: null, isActive: true, createdAt: '', preferredLanguage: 'ro', twoFactorEnabled: false, failedSignIns: 0,
   clientProfile: { phone: '+373 69 000 111', idnp: '2000000000001', dateOfBirth: '1990-05-01', licenseNumber: 'MD1', licenseCategory: 'B', licenseIssuedOn: '2010-06-01',
     verificationStatus: 'Approved', verificationNote: null, verifiedAt: null, isBlacklisted: false, blacklistReason: null, blacklistedAt: null, loyaltyPoints: 10, loyaltyTier: 'Bronze', corporateAccountId: null },
 }

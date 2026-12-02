@@ -254,8 +254,36 @@ public sealed class ClientsController(IUserService users, IPrivacyService privac
 [Route("api/identity/users")]
 [Produces("application/json")]
 [Authorize(Roles = Roles.Admin)]
-public sealed class UsersController(IUserService users) : ControllerBase
+public sealed class UsersController(IUserService users, IIdentityAdminService admin) : ControllerBase
 {
+    /// <summary>Every user (staff and clients), by role, company, active, locked out, text.</summary>
+    [HttpGet]
+    [ProducesResponseType<PagedResult<UserDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> List([FromQuery] UserListQuery query, CancellationToken cancellationToken) => Respond(await admin.ListUsersAsync(query, cancellationToken));
+
+    /// <summary>The account can no longer sign in and its sessions end (the reason goes to the audit journal).</summary>
+    [HttpPost("{userId:guid}/deactivate")]
+    [ProducesResponseType<UserDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Deactivate(Guid userId, AdminReasonRequest request, CancellationToken cancellationToken) =>
+        Respond(await admin.DeactivateAsync(userId, request, cancellationToken));
+
+    [HttpPost("{userId:guid}/activate")]
+    [ProducesResponseType<UserDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Activate(Guid userId, CancellationToken cancellationToken) => Respond(await admin.ActivateAsync(userId, cancellationToken));
+
+    /// <summary>Ends the lockout after too many failed sign-ins.</summary>
+    [HttpPost("{userId:guid}/unlock")]
+    [ProducesResponseType<UserDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Unlock(Guid userId, CancellationToken cancellationToken) => Respond(await admin.UnlockAsync(userId, cancellationToken));
+
+    /// <summary>Removes the user's 2FA (lost phone) and ends its sessions; Admin / Operator set it up again at the next sign-in.</summary>
+    [HttpPost("{userId:guid}/two-factor/reset")]
+    [ProducesResponseType<UserDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ResetTwoFactor(Guid userId, AdminReasonRequest request, CancellationToken cancellationToken) =>
+        Respond(await admin.ResetTwoFactorAsync(userId, request, cancellationToken));
+
+    private IActionResult Respond<T>(Result<T> result) => result.IsSuccess ? Ok(result.Value) : result.Error.ToProblem();
+
     [HttpPost]
     [ProducesResponseType<UserDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -317,6 +345,29 @@ public sealed class CorporateAccountsController(ICorporateAccountService account
     [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType<CorporateAccountDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> RemoveDriver(Guid id, Guid userId, CancellationToken ct) => Respond(await accounts.RemoveDriverAsync(id, userId, ct));
+
+    private IActionResult Respond<T>(Result<T> result) => result.IsSuccess ? Ok(result.Value) : result.Error.ToProblem();
+}
+
+/// <summary>The platform Admin's journals: actions of the Admins, GDPR requests, consent versions.</summary>
+[ApiController]
+[Route("api/identity/admin")]
+[Produces("application/json")]
+[Authorize(Roles = Roles.Admin)]
+public sealed class IdentityAdminController(IIdentityAdminService admin) : ControllerBase
+{
+    [HttpGet("audit")]
+    [ProducesResponseType<PagedResult<AdminAuditEntryDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Audit([FromQuery] AdminAuditQuery query, CancellationToken cancellationToken) => Respond(await admin.ListAuditAsync(query, cancellationToken));
+
+    [HttpGet("privacy-requests")]
+    [ProducesResponseType<PagedResult<PrivacyRequestDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> PrivacyRequests([FromQuery] PrivacyRequestQuery query, CancellationToken cancellationToken) =>
+        Respond(await admin.ListPrivacyRequestsAsync(query, cancellationToken));
+
+    [HttpGet("consents")]
+    [ProducesResponseType<ConsentOverviewDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Consents(CancellationToken cancellationToken) => Respond(await admin.GetConsentsAsync(cancellationToken));
 
     private IActionResult Respond<T>(Result<T> result) => result.IsSuccess ? Ok(result.Value) : result.Error.ToProblem();
 }

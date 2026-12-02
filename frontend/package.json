@@ -12,7 +12,11 @@
     "test:watch": "vitest",
     "api:download": "node scripts/download-openapi.mjs",
     "api:types": "openapi-typescript openapi/rentcar.json -o src/api/schema.ts",
-    "api:generate": "npm run api:download && npm run api:types"
+    "api:generate": "npm run api:download && npm run api:types",
+    "e2e:client": "node e2e/client.flow.mjs",
+    "e2e:operator": "node e2e/operator.flow.mjs",
+    "e2e:mechanic": "node e2e/mechanic.flow.mjs",
+    "e2e:admin": "node e2e/admin.flow.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",
@@ -48,6 +52,7 @@
     "jsdom": "^29.1.1",
     "openapi-typescript": "^7.13.0",
     "oxlint": "^1.94.0",
+    "playwright-core": "^1.65.2",
     "postcss": "^8.5.34",
     "postcss-preset-mantine": "^1.18.0",
     "postcss-simple-vars": "^7.0.1",

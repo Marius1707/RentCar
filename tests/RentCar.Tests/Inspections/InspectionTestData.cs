@@ -61,7 +61,7 @@ internal sealed class InMemoryInspectionsRepository : IInspectionsRepository
         Task.FromResult(Inspections.FirstOrDefault(i => i.BookingId == bookingId && i.Kind == kind));
 
     public Task<IReadOnlyList<Inspection>> ListAsync(InspectionFilter filter, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<Inspection>>(Inspections.Where(i => filter.PartnerId is null || i.PartnerId == filter.PartnerId).ToList());
+        Task.FromResult<IReadOnlyList<Inspection>>(filter.Apply(Inspections.AsQueryable()).ToList());
 
     public void Add(Inspection inspection) => Inspections.Add(inspection);
 

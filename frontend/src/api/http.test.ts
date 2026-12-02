@@ -11,7 +11,7 @@ const session = (accessExpiresInMs = 10 * 60_000) => {
     accessTokenExpiresAt: new Date(Date.now() + accessExpiresInMs).toISOString(),
     refreshToken: 'refresh-1',
     refreshTokenExpiresAt: new Date(Date.now() + 86_400_000).toISOString(),
-    user: { id: 'u', email: 'c@demo.md', firstName: 'C', lastName: 'D', role: 'Client', partnerId: null, isActive: true, clientProfile: null, createdAt: '', preferredLanguage: 'ro', twoFactorEnabled: false },
+    user: { id: 'u', email: 'c@demo.md', firstName: 'C', lastName: 'D', role: 'Client', partnerId: null, isActive: true, clientProfile: null, createdAt: '', preferredLanguage: 'ro', twoFactorEnabled: false, failedSignIns: 0 },
   })
   return store
 }

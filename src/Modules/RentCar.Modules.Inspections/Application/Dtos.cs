@@ -26,7 +26,8 @@ public sealed record ConfirmWithOtpRequest(Guid ChallengeId, string Code);
 
 public sealed record ConfirmHandwrittenRequest(string ImageBase64);
 
-public sealed record EstimateRequest(decimal Amount, string? Note);
+/// <param name="Amount">The repair cost; with a breakdown it is PartsCost + LaborCost.</param>
+public sealed record EstimateRequest(decimal Amount, string? Note, decimal? PartsCost = null, decimal? LaborCost = null);
 
 /// <param name="Amount">Defaults to the mechanic's estimate.</param>
 public sealed record ApproveRequest(decimal? Amount);
@@ -68,7 +69,8 @@ public sealed record InspectionDto(
     DateTime StartedAt,
     DateTime? CompletedAt,
     string? ContentHash,
-    ClientConfirmation? Confirmation);
+    ClientConfirmation? Confirmation,
+    string? Reason = null);
 
 public sealed record NewDamageDto(Guid DamageId, VehicleZone Zone, VehicleComponent Component, DamageType Type, int Severity, string Description,
     decimal SuggestedCost, Guid? DamageCaseId, DamageCaseStatus? CaseStatus);
@@ -99,7 +101,26 @@ public sealed record DamageCaseDto(
     DateTime? EstimatedAt,
     DateTime? ApprovedAt,
     DateTime? ClosedAt,
-    bool IsLate = false);
+    bool IsLate = false,
+    decimal? EstimatedPartsCost = null,
+    decimal? EstimatedLaborCost = null);
+
+/// <summary>An inspection the mechanic has to do on a day: a pickup or return of a booking, or a quality check of a work order.</summary>
+public sealed record InspectionAgendaItemDto(
+    InspectionKind Kind,
+    DateTime ScheduledAt,
+    bool IsOverdue,
+    Guid PartnerId,
+    Guid VehicleId,
+    string RegistrationNumber,
+    string Vehicle,
+    Guid? BookingId,
+    string? CustomerName,
+    Guid? InspectionId,
+    InspectionStatus? InspectionStatus,
+    string? Reason);
+
+public sealed record InspectionAgendaDto(DateOnly Date, IReadOnlyList<InspectionAgendaItemDto> Items);
 
 public sealed record DamageRateCardDto(Guid PartnerId, bool IsDefault, string Currency, IReadOnlyDictionary<DamageType, decimal> BaseCosts,
     IReadOnlyDictionary<VehicleComponent, decimal> ComponentFactors, IReadOnlyList<decimal> SeverityFactors);
@@ -122,7 +143,7 @@ internal static class InspectionMappings
             i.IsClean, i.Notes, i.Checklist,
             i.Damages.OrderBy(d => d.RecordedAt).Select(d => new DamageDto(d.Id, d.Zone, d.Component, d.Type, d.Severity, d.Description, d.IsNew, d.Photos.Count, d.RecordedAt, d.IsLate)).ToList(),
             tree.DamageCount(), tree.MaxSeverity(), i.HasSevereDamage, ret?.PickupInspectionId, ret?.DrivenKm, ret?.MissingFuelPercent,
-            i.StartedAt, i.CompletedAt, i.ContentHash, i.Confirmation);
+            i.StartedAt, i.CompletedAt, i.ContentHash, i.Confirmation, (i as MaintenanceInspection)?.Reason);
     }
 
     public static TreeNodeDto ToDto(this IInspectionNode node) =>
@@ -130,7 +151,8 @@ internal static class InspectionMappings
 
     public static DamageCaseDto ToDto(this DamageCase c) => new(
         c.Id, c.PartnerId, c.VehicleId, c.BookingId, c.InspectionId, c.DamageId, c.Description, c.Severity, c.Status, c.SuggestedCost, c.EstimatedCost,
-        c.EstimateNote, c.ApprovedAmount, c.ClientCharge, c.CoveredByInsurance, c.Currency, c.WaiveReason, c.OpenedAt, c.EstimatedAt, c.ApprovedAt, c.ClosedAt, c.IsLate);
+        c.EstimateNote, c.ApprovedAmount, c.ClientCharge, c.CoveredByInsurance, c.Currency, c.WaiveReason, c.OpenedAt, c.EstimatedAt, c.ApprovedAt, c.ClosedAt, c.IsLate,
+        c.EstimatedPartsCost, c.EstimatedLaborCost);
 
     public static DamageRateCardDto ToDto(this DamageRateCard r, bool isDefault) =>
         new(r.PartnerId, isDefault, r.Currency, r.BaseCosts, r.ComponentFactors, r.SeverityFactors);

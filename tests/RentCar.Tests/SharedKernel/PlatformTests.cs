@@ -28,6 +28,13 @@ public sealed class HealthCheckTests
 
         public int Drains { get; private set; }
 
+        public Task<IReadOnlyList<OutboxMessageDto>> ListAsync(bool deadLettered, int take = 100, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<OutboxMessageDto>>([]);
+
+        public Task<bool> RetryAsync(Guid messageId, CancellationToken cancellationToken = default) => Task.FromResult(false);
+
+        public Task<int> RetryDeadLetteredAsync(CancellationToken cancellationToken = default) => Task.FromResult(0);
+
         public Task<int> DrainAsync(CancellationToken cancellationToken = default)
         {
             Drains++;

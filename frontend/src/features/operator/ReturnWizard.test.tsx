@@ -35,7 +35,7 @@ const preview = (approved: number) => ({
 })
 
 function server(cases: ReturnType<typeof damageCase>[]) {
-  const state = { cases }
+  const state: { cases: Record<string, unknown>[] } = { cases }
   const api = fakeFetch({
     [`GET /api/booking/operator/bookings/${BOOKING}`]: () => ({ body: booking }),
     [`GET /api/identity/clients/${CLIENT}`]: () => ({ status: 404 }),

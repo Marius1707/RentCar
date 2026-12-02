@@ -1,5 +1,7 @@
 import type { Dict } from './ro'
 import op from './op.en'
+import mech from './mech.en'
+import adm from './adm.en'
 
 const en: Dict = {
   app: {
@@ -563,6 +565,8 @@ const en: Dict = {
     YoungDriverFee: 'Young driver fee',
   },
   op,
+  mech,
+  adm,
   staff: {
     title: 'Staff dashboard',
     text: 'The {{role}} interface comes in the next frontend steps. Until then, use the API documentation (Scalar).',

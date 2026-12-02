@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using RentCar.Modules.Identity.Application;
+using RentCar.Modules.Identity.Domain.Admin;
 using RentCar.Modules.Identity.Domain.Users;
 using RentCar.Modules.Payments.Domain;
 using RentCar.Shared.Auth;
@@ -36,12 +37,15 @@ public sealed class PrivacyTests
     private static readonly string Png = "data:image/png;base64," + Convert.ToBase64String([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3]);
 
     private readonly SecurityHarness _h = new();
+
+    private readonly InMemoryIdentityAdminRepository _admin;
     private readonly InMemoryFileStorage _files = new();
     private readonly ICustomerBookingActivity _bookings = Substitute.For<ICustomerBookingActivity>();
     private readonly IPersonalDataExporter _bookingExporter = Substitute.For<IPersonalDataExporter>();
 
     public PrivacyTests()
     {
+        _admin = new InMemoryIdentityAdminRepository(_h.Users);
         _bookingExporter.Section.Returns("booking");
         _bookingExporter.ExportAsync(default).ReturnsForAnyArgs(new[] { new { BookingId = Guid.Empty, Total = 900m } });
         NoActivity();
@@ -52,7 +56,7 @@ public sealed class PrivacyTests
 
     private PrivacyService Service(User me) => new(
         _h.Users, new TestCurrentUser(me.Role, me.PartnerId, me.Id), _files,
-        [new IdentityPersonalDataExporter(_h.Users), _bookingExporter], _bookings, new TestRequestOrigin(), Options.Create(_h.Privacy), _h.Clock,
+        [new IdentityPersonalDataExporter(_h.Users), _bookingExporter], _bookings, new TestRequestOrigin(), _admin, Options.Create(_h.Privacy), _h.Clock,
         new DocumentPhotoRequestValidator(), NullLogger<PrivacyService>.Instance);
 
     private async Task<User> ClientAsync()
@@ -182,5 +186,27 @@ public sealed class PrivacyTests
         Assert.Null(payment.CardToken);
         Assert.False(payment.ForgetCardToken());
         Assert.Equal(100m, payment.Amount); // the payment itself stays (fiscal records)
+    }
+
+    [Fact]
+    public async Task Exports_and_erasures_are_recorded_as_privacy_requests_with_their_outcome_and_only_ids()
+    {
+        var client = await ClientAsync();
+        var admin = _h.AddStaff("admin@rentcar.md", UserRole.Admin);
+        Assert.True((await Service(client).ExportAsync(null)).IsSuccess);
+        NoActivity(open: true);
+        Assert.Equal("Identity.Erasure.OpenBookings", (await Service(admin).EraseAsync(client.Id)).Error.Code);
+        NoActivity();
+        Assert.True((await Service(admin).EraseAsync(client.Id)).IsSuccess);
+
+        Assert.Equal(
+            [(PrivacyRequestKind.Export, PrivacyRequestStatus.Completed, false), (PrivacyRequestKind.Erasure, PrivacyRequestStatus.Refused, true), (PrivacyRequestKind.Erasure, PrivacyRequestStatus.Completed, true)],
+            _admin.PrivacyRequests.Select(r => (r.Kind, r.Status, r.ByAdmin)));
+        var service = new IdentityAdminService(_h.Users, _admin, new TestCurrentUser(UserRole.Admin, null, admin.Id), Options.Create(_h.Privacy), _h.Clock,
+            new UserListQueryValidator(), new AdminReasonRequestValidator());
+        var listed = (await service.ListPrivacyRequestsAsync(new PrivacyRequestQuery())).Value.Items;
+        Assert.Equal(3, listed.Count);
+        Assert.All(listed, r => Assert.True(r.SubjectErased && r.SubjectLabel is null)); // the journal does not bring the e-mail back
+        Assert.Single((await service.ListPrivacyRequestsAsync(new PrivacyRequestQuery { Status = PrivacyRequestStatus.Refused })).Value.Items);
     }
 }

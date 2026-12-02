@@ -47,8 +47,7 @@ internal sealed class BookingRepository(BookingDbContext db) : IBookingRepositor
         var bookings = OperatorBookingFilter.Apply(db.Bookings.AsNoTracking(), query, utcNow, text);
 
         var total = await bookings.CountAsync(cancellationToken);
-        var items = await bookings
-            .OrderBy(b => b.PickupAt)
+        var items = await (query.NewestFirst ? bookings.OrderByDescending(b => b.PickupAt) : bookings.OrderBy(b => b.PickupAt))
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
             .ToListAsync(cancellationToken);
@@ -72,6 +71,15 @@ internal sealed class BookingRepository(BookingDbContext db) : IBookingRepositor
 
     public async Task<IReadOnlyList<BookingAuditEntry>> ListAuditAsync(Guid bookingId, CancellationToken cancellationToken = default) =>
         await db.AuditLog.AsNoTracking().Where(a => a.BookingId == bookingId).OrderBy(a => a.PerformedAt).ToListAsync(cancellationToken);
+
+    public async Task<(IReadOnlyList<BookingAuditEntry> Items, int TotalCount)> SearchAuditAsync(AuditSearchQuery query, CancellationToken cancellationToken = default)
+    {
+        var entries = query.Apply(db.AuditLog.AsNoTracking());
+        var total = await entries.CountAsync(cancellationToken);
+        var items = await entries.OrderByDescending(a => a.PerformedAt).ThenByDescending(a => a.Id)
+            .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).ToListAsync(cancellationToken);
+        return (items, total);
+    }
 
     public Task<BookingAuditEntry?> GetLastExecutionAsync(Guid bookingId, CancellationToken cancellationToken = default) =>
         db.AuditLog

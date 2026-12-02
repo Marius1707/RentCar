@@ -27,8 +27,9 @@ public sealed class WorkOrdersController(IMaintenanceApi maintenance) : Controll
 
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<WorkOrderDto>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> List([FromQuery] Guid? partnerId, [FromQuery] Guid? vehicleId, [FromQuery] WorkOrderStatus? status, [FromQuery] WorkOrderKind? kind, CancellationToken ct) =>
-        Respond(await maintenance.ListWorkOrdersAsync(new WorkOrderFilter(partnerId, vehicleId, status, kind), ct));
+    public async Task<IActionResult> List([FromQuery] Guid? partnerId, [FromQuery] Guid? vehicleId, [FromQuery] WorkOrderStatus? status, [FromQuery] WorkOrderKind? kind,
+        [FromQuery] Guid? mechanicId, CancellationToken ct) =>
+        Respond(await maintenance.ListWorkOrdersAsync(new WorkOrderFilter(partnerId, vehicleId, status, kind, mechanicId), ct));
 
     [HttpGet("{id:guid}")]
     [ProducesResponseType<WorkOrderDto>(StatusCodes.Status200OK)]

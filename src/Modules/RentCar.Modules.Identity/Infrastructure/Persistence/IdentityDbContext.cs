@@ -22,6 +22,10 @@ public sealed class IdentityDbContext(
 
     public DbSet<LoyaltyTransaction> LoyaltyTransactions => Set<LoyaltyTransaction>();
 
+    public DbSet<Domain.Admin.AdminAuditEntry> AdminAudit => Set<Domain.Admin.AdminAuditEntry>();
+
+    public DbSet<Domain.Admin.PrivacyRequest> PrivacyRequests => Set<Domain.Admin.PrivacyRequest>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);

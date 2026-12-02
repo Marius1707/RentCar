@@ -90,6 +90,11 @@ public sealed class OperatorBookingsController(IBookingOperatorService operation
     [ProducesResponseType<BookingDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get(Guid bookingId, CancellationToken ct) => Respond(await operations.GetAsync(bookingId, ct));
 
+    /// <summary>The audit journal of every booking (Admin: all companies, filter by partnerId; Operator: its company).</summary>
+    [HttpGet("audit")]
+    [ProducesResponseType<PagedResult<GlobalAuditEntryDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SearchAudit([FromQuery] AuditSearchQuery query, CancellationToken ct) => Respond(await operations.SearchAuditAsync(query, ct));
+
     /// <summary>Audit log of the booking (every command, who, when, parameters, undo).</summary>
     [HttpGet("bookings/{bookingId:guid}/audit")]
     [ProducesResponseType<IReadOnlyList<AuditEntryDto>>(StatusCodes.Status200OK)]

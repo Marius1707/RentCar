@@ -4,6 +4,253 @@
  */
 
 export interface paths {
+    "/api/admin/system/outbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OutboxStats"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/system/outbox/{module}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    deadLettered?: boolean;
+                    take?: number;
+                };
+                header?: never;
+                path: {
+                    module: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OutboxMessageDto"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/system/outbox/{module}/messages/{messageId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    module: string;
+                    messageId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OutboxRetryResult"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/system/outbox/{module}/retry-dead-lettered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    module: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OutboxRetryResult"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/system/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobStatusDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/system/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SettingDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/booking/availability": {
         parameters: {
             query?: never;
@@ -407,6 +654,7 @@ export interface paths {
                     To?: string;
                     OverduePickup?: boolean;
                     OverdueReturn?: boolean;
+                    NewestFirst?: boolean;
                     CustomerId?: string;
                     Text?: string;
                     PickupFrom?: string;
@@ -466,6 +714,51 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["BookingDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/booking/operator/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    PartnerId?: string;
+                    BookingId?: string;
+                    Action?: string;
+                    PerformedBy?: string;
+                    Succeeded?: boolean;
+                    From?: string;
+                    To?: string;
+                    Page?: number;
+                    PageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfGlobalAuditEntryDto"];
                     };
                 };
             };
@@ -3273,7 +3566,34 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: {
+                    Role?: components["schemas"]["UserRole"];
+                    PartnerId?: string;
+                    IsActive?: boolean;
+                    LockedOut?: boolean;
+                    Text?: string;
+                    Page?: number;
+                    PageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfUserDto"];
+                    };
+                };
+            };
+        };
         put?: never;
         post: {
             parameters: {
@@ -3315,6 +3635,166 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/identity/users/{userId}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminReasonRequest"];
+                    "text/json": components["schemas"]["AdminReasonRequest"];
+                    "application/*+json": components["schemas"]["AdminReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/identity/users/{userId}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/identity/users/{userId}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/identity/users/{userId}/two-factor/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminReasonRequest"];
+                    "text/json": components["schemas"]["AdminReasonRequest"];
+                    "application/*+json": components["schemas"]["AdminReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserDto"];
                     };
                 };
             };
@@ -3576,6 +4056,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/identity/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    ActorId?: string;
+                    Text?: string;
+                    Succeeded?: boolean;
+                    From?: string;
+                    To?: string;
+                    Page?: number;
+                    PageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfAdminAuditEntryDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/identity/admin/privacy-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Kind?: components["schemas"]["PrivacyRequestKind"];
+                    Status?: components["schemas"]["PrivacyRequestStatus"];
+                    SubjectId?: string;
+                    Page?: number;
+                    PageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfPrivacyRequestDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/identity/admin/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ConsentOverviewDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/inspections": {
         parameters: {
             query?: never;
@@ -3591,6 +4190,7 @@ export interface paths {
                     vehicleId?: string;
                     kind?: components["schemas"]["InspectionKind"];
                     status?: components["schemas"]["InspectionStatus"];
+                    inspectorId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -3636,6 +4236,44 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inspections/agenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    partnerId?: string;
+                    date?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InspectionAgendaDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4535,6 +5173,7 @@ export interface paths {
                     vehicleId?: string;
                     status?: components["schemas"]["WorkOrderStatus"];
                     kind?: components["schemas"]["WorkOrderKind"];
+                    mechanicId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -7540,6 +8179,26 @@ export interface components {
             /** Format: date */
             expiresOn: string;
         };
+        AdminAuditEntryDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            actorId: null | string;
+            actorEmail: null | string;
+            action: string;
+            method: string;
+            path: string;
+            /** Format: int32 */
+            statusCode: number;
+            succeeded: boolean;
+            details: null | string;
+            correlationId: null | string;
+            /** Format: date-time */
+            atUtc: string;
+        };
+        AdminReasonRequest: {
+            reason: string;
+        };
         AffectedBooking: {
             /** Format: uuid */
             bookingId: string;
@@ -7889,8 +8548,24 @@ export interface components {
             /** Format: date-time */
             recordedAt: string;
         };
+        ConsentOverviewDto: {
+            consents: components["schemas"]["ConsentVersionDto"][];
+            /** Format: int32 */
+            documentPhotoRetentionMonths: number;
+        };
         /** @enum {unknown} */
         ConsentType: "Terms" | "DataProcessing" | "Marketing";
+        ConsentVersionDto: {
+            type: components["schemas"]["ConsentType"];
+            currentVersion: string;
+            required: boolean;
+            /** Format: int32 */
+            grantedCurrent: number;
+            /** Format: int32 */
+            grantedOlder: number;
+            /** Format: int32 */
+            withdrawn: number;
+        };
         ContractAddendumDto: {
             /** Format: uuid */
             id: string;
@@ -8230,6 +8905,10 @@ export interface components {
             closedAt: null | string;
             /** @default false */
             isLate: boolean;
+            /** Format: double */
+            estimatedPartsCost?: null | number;
+            /** Format: double */
+            estimatedLaborCost?: null | number;
         };
         /** @enum {unknown} */
         DamageCaseStatus: "Open" | "Estimated" | "Approved" | "Charged" | "Waived";
@@ -8394,6 +9073,10 @@ export interface components {
             /** Format: double */
             amount: number;
             note: null | string;
+            /** Format: double */
+            partsCost?: null | number;
+            /** Format: double */
+            laborCost?: null | number;
         };
         ExpiringDocumentDto: {
             /** Format: uuid */
@@ -8453,6 +9136,25 @@ export interface components {
         };
         /** @enum {unknown} */
         FuelType: "Petrol" | "Diesel" | "Hybrid" | "PlugInHybrid" | "Electric" | "Lpg";
+        GlobalAuditEntryDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            bookingId: string;
+            /** Format: uuid */
+            partnerId: string;
+            action: string;
+            kind: components["schemas"]["AuditEntryKind"];
+            parameters: string;
+            succeeded: boolean;
+            errorCode: null | string;
+            isUndone: boolean;
+            /** Format: uuid */
+            performedBy: null | string;
+            performedByRole: null | string;
+            /** Format: date-time */
+            performedAt: string;
+        };
         /** @enum {unknown} */
         Granularity: "Day" | "Week" | "Month";
         HandwrittenSignatureRequest: {
@@ -8469,6 +9171,30 @@ export interface components {
             /** Format: date-time */
             readAt: null | string;
             isRead: boolean;
+        };
+        InspectionAgendaDto: {
+            /** Format: date */
+            date: string;
+            items: components["schemas"]["InspectionAgendaItemDto"][];
+        };
+        InspectionAgendaItemDto: {
+            kind: components["schemas"]["InspectionKind"];
+            /** Format: date-time */
+            scheduledAt: string;
+            isOverdue: boolean;
+            /** Format: uuid */
+            partnerId: string;
+            /** Format: uuid */
+            vehicleId: string;
+            registrationNumber: string;
+            vehicle: string;
+            /** Format: uuid */
+            bookingId: null | string;
+            customerName: null | string;
+            /** Format: uuid */
+            inspectionId: null | string;
+            inspectionStatus: null | components["schemas"]["InspectionStatus"];
+            reason: null | string;
         };
         InspectionDto: {
             /** Format: uuid */
@@ -8511,6 +9237,7 @@ export interface components {
             completedAt: null | string;
             contentHash: null | string;
             confirmation: null | components["schemas"]["ClientConfirmation"];
+            reason?: null | string;
         };
         /** @enum {unknown} */
         InspectionKind: "Pickup" | "Return" | "Maintenance";
@@ -8567,6 +9294,16 @@ export interface components {
             lateReturns: number;
             /** Format: int32 */
             retried: number;
+        };
+        JobStatusDto: {
+            name: string;
+            /** Format: date-time */
+            lastRunUtc: string;
+            /** Format: double */
+            expectedIntervalSeconds: number;
+            lastSucceeded: boolean;
+            lastError: null | string;
+            late: boolean;
         };
         LanguageRequest: {
             language: string;
@@ -8750,6 +9487,56 @@ export interface components {
             /** Format: int32 */
             attemptsLeft: number;
         };
+        OutboxMessageDto: {
+            /** Format: uuid */
+            id: string;
+            module: string;
+            type: string;
+            /** Format: date-time */
+            occurredOnUtc: string;
+            /** Format: int32 */
+            attempts: number;
+            /** Format: date-time */
+            nextAttemptAtUtc: string;
+            lastError: null | string;
+            isDeadLettered: boolean;
+        };
+        OutboxRetryResult: {
+            module: string;
+            /** Format: int32 */
+            requeued: number;
+        };
+        OutboxStats: {
+            module: string;
+            /** Format: int32 */
+            pending: number;
+            /** Format: int32 */
+            deadLettered: number;
+            /** Format: date-time */
+            oldestPendingUtc: null | string;
+        };
+        PagedResultOfAdminAuditEntryDto: {
+            items: components["schemas"]["AdminAuditEntryDto"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResultOfGlobalAuditEntryDto: {
+            items: components["schemas"]["GlobalAuditEntryDto"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         PagedResultOfInAppNotificationDto: {
             items: components["schemas"]["InAppNotificationDto"][];
             /** Format: int32 */
@@ -8785,6 +9572,17 @@ export interface components {
         };
         PagedResultOfPartnerListItemDto: {
             items: components["schemas"]["PartnerListItemDto"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResultOfPrivacyRequestDto: {
+            items: components["schemas"]["PrivacyRequestDto"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -9044,6 +9842,26 @@ export interface components {
             /** Format: int32 */
             youngDriverMaxAge: number;
         };
+        PrivacyRequestDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            subjectId: string;
+            subjectLabel: null | string;
+            subjectErased: boolean;
+            kind: components["schemas"]["PrivacyRequestKind"];
+            status: components["schemas"]["PrivacyRequestStatus"];
+            byAdmin: boolean;
+            /** Format: uuid */
+            requestedBy: null | string;
+            detail: null | string;
+            /** Format: date-time */
+            atUtc: string;
+        };
+        /** @enum {unknown} */
+        PrivacyRequestKind: "Export" | "Erasure";
+        /** @enum {unknown} */
+        PrivacyRequestStatus: "Completed" | "Refused";
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -9387,6 +10205,11 @@ export interface components {
             mileage: number;
             note: null | string;
         };
+        SettingDto: {
+            section: string;
+            key: string;
+            value: null | string;
+        };
         /** @enum {unknown} */
         SignatureMethod: "Otp" | "Handwritten";
         SignWithOtpRequest: {
@@ -9549,6 +10372,15 @@ export interface components {
             preferredLanguage: string;
             /** @default false */
             twoFactorEnabled: boolean;
+            /** Format: date-time */
+            lastLoginAt?: null | string;
+            /** Format: date-time */
+            lockoutEndUtc?: null | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            failedSignIns: number;
         };
         /** @enum {unknown} */
         UserRole: "Client" | "Operator" | "Mechanic" | "Admin";

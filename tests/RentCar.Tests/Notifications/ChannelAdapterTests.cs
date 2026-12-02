@@ -118,7 +118,7 @@ public sealed class EmailAdapterTests : IDisposable
         var attachment = Assert.IsType<MimePart>(Assert.Single(parsed.Attachments));
         Assert.Equal("CTR-2026-000001.pdf", attachment.FileName);
         using var content = new MemoryStream();
-        await attachment.Content.DecodeToAsync(content);
+        await attachment.Content!.DecodeToAsync(content);
         Assert.Equal(pdf.Content, content.ToArray());
     }
 

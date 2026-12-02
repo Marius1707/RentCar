@@ -99,7 +99,10 @@ public sealed record UserDto(
     ClientProfileDto? ClientProfile,
     DateTime CreatedAt,
     string PreferredLanguage = "ro",
-    bool TwoFactorEnabled = false);
+    bool TwoFactorEnabled = false,
+    DateTime? LastLoginAt = null,
+    DateTime? LockoutEndUtc = null,
+    int FailedSignIns = 0);
 
 public sealed record AuthTokensResponse(
     string AccessToken,
@@ -141,7 +144,10 @@ internal static class UserMappings
             : null,
         u.CreatedAt,
         u.PreferredLanguage,
-        u.TwoFactorEnabled);
+        u.TwoFactorEnabled,
+        u.LastLoginAt,
+        u.LockoutEndUtc,
+        u.AccessFailedCount);
 
     public static ClientProfileDetails ToDetails(this RegisterClientRequest r) =>
         new(r.Phone, r.Idnp, r.DateOfBirth, r.LicenseNumber, r.LicenseCategory, r.LicenseIssuedOn);

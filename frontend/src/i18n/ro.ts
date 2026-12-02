@@ -1,5 +1,7 @@
 // Romanian (default). The other languages are typed against this dictionary: a missing key is a compile error.
 import op from './op.ro'
+import mech from './mech.ro'
+import adm from './adm.ro'
 const ro = {
   app: {
     name: 'RentCar',
@@ -562,6 +564,8 @@ const ro = {
     YoungDriverFee: 'Taxă șofer tânăr',
   },
   op,
+  mech,
+  adm,
   staff: {
     title: 'Panoul personalului',
     text: 'Interfața pentru {{role}} vine în pașii următori ai frontend-ului. Până atunci, operațiunile se fac din documentația API (Scalar).',

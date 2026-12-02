@@ -34,8 +34,15 @@ public sealed class InspectionsController(IInspectionApi inspections) : Controll
     [Authorize(Roles = Roles.Staff + "," + Roles.Client)]
     [ProducesResponseType<IReadOnlyList<InspectionDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> List([FromQuery] Guid? partnerId, [FromQuery] Guid? bookingId, [FromQuery] Guid? vehicleId,
-        [FromQuery] InspectionKind? kind, [FromQuery] InspectionStatus? status, CancellationToken ct) =>
-        Respond(await inspections.ListAsync(new InspectionFilter(partnerId, bookingId, vehicleId, kind, status), ct));
+        [FromQuery] InspectionKind? kind, [FromQuery] InspectionStatus? status, [FromQuery] Guid? inspectorId, CancellationToken ct) =>
+        Respond(await inspections.ListAsync(new InspectionFilter(partnerId, bookingId, vehicleId, kind, status, InspectorId: inspectorId), ct));
+
+    /// <summary>The inspections of a local day (default today): pickups, returns (also overdue) and open quality checks of work orders.</summary>
+    [HttpGet("agenda")]
+    [Authorize(Roles = Roles.Staff)]
+    [ProducesResponseType<InspectionAgendaDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Agenda([FromQuery] Guid? partnerId, [FromQuery] DateOnly? date, CancellationToken ct) =>
+        Respond(await inspections.GetAgendaAsync(partnerId, date, ct));
 
     [HttpGet("{id:guid}")]
     [ProducesResponseType<InspectionDto>(StatusCodes.Status200OK)]

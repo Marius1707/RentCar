@@ -32,7 +32,20 @@ public sealed class MaintenanceOptions
     public DueThresholds Thresholds => new(DueSoonKm, DueSoonDays);
 }
 
-public sealed record WorkOrderFilter(Guid? PartnerId = null, Guid? VehicleId = null, WorkOrderStatus? Status = null, WorkOrderKind? Kind = null);
+/// <param name="MechanicId">Orders assigned to this mechanic (the company's own workshop).</param>
+public sealed record WorkOrderFilter(Guid? PartnerId = null, Guid? VehicleId = null, WorkOrderStatus? Status = null, WorkOrderKind? Kind = null, Guid? MechanicId = null)
+{
+    /// <summary>The filter's conditions (shared by the EF repository and the in-memory one of the tests).</summary>
+    public IQueryable<WorkOrder> Apply(IQueryable<WorkOrder> query)
+    {
+        if (PartnerId is { } partnerId) query = query.Where(o => o.PartnerId == partnerId);
+        if (VehicleId is { } vehicleId) query = query.Where(o => o.VehicleId == vehicleId);
+        if (Status is { } status) query = query.Where(o => o.Status == status);
+        if (Kind is { } kind) query = query.Where(o => o.Kind == kind);
+        if (MechanicId is { } mechanicId) query = query.Where(o => o.MechanicId == mechanicId);
+        return query;
+    }
+}
 
 public interface IMaintenanceRepository
 {

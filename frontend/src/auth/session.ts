@@ -13,6 +13,7 @@ export interface Session {
 export type SessionEndReason = 'signedOut' | 'expired'
 
 const STORAGE_KEY = 'rentcar.session'
+const PARTNER_KEY = 'rentcar.staffPartner'
 
 type Listener = (session: Session | null, reason?: SessionEndReason) => void
 
@@ -31,6 +32,25 @@ function load(): Session | null {
 export class SessionStore {
   private session: Session | null = load()
   private listeners = new Set<Listener>()
+  private partnerListeners = new Set<() => void>()
+  private partner: string | null = localStorage.getItem(PARTNER_KEY)
+
+  /** The company an Admin works on behalf of in the staff pages (null = every company). Ignored for other roles. */
+  get staffPartnerId(): string | null {
+    return this.session?.user.role === 'Admin' ? this.partner : null
+  }
+
+  setStaffPartner(partnerId: string | null): void {
+    this.partner = partnerId
+    if (partnerId) localStorage.setItem(PARTNER_KEY, partnerId)
+    else localStorage.removeItem(PARTNER_KEY)
+    for (const listener of this.partnerListeners) listener()
+  }
+
+  subscribeStaffPartner(listener: () => void): () => void {
+    this.partnerListeners.add(listener)
+    return () => this.partnerListeners.delete(listener)
+  }
 
   get current(): Session | null {
     return this.session
@@ -62,6 +82,7 @@ export class SessionStore {
     if (!this.session) return
     this.session = null
     localStorage.removeItem(STORAGE_KEY)
+    this.setStaffPartner(null)
     this.emit(reason)
   }
 

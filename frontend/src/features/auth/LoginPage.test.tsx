@@ -15,7 +15,7 @@ const user = (role: UserDto['role']): UserDto => ({
   clientProfile: null,
   createdAt: '2026-11-01T10:00:00Z',
   preferredLanguage: 'ro',
-  twoFactorEnabled: true,
+  twoFactorEnabled: true, failedSignIns: 0,
 })
 
 const tokens = (role: UserDto['role'], extra: Record<string, unknown> = {}) => ({

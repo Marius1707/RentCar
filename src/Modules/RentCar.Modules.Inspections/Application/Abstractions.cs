@@ -17,7 +17,22 @@ public sealed class InspectionsOptions
     public int MaxPhotosPerDamage { get; set; } = 6;
 }
 
-public sealed record InspectionFilter(Guid? PartnerId = null, Guid? BookingId = null, Guid? VehicleId = null, InspectionKind? Kind = null, InspectionStatus? Status = null, Guid? CustomerId = null);
+public sealed record InspectionFilter(Guid? PartnerId = null, Guid? BookingId = null, Guid? VehicleId = null, InspectionKind? Kind = null, InspectionStatus? Status = null, Guid? CustomerId = null,
+    Guid? InspectorId = null)
+{
+    /// <summary>The filter's conditions (shared by the EF repository and the in-memory one of the tests).</summary>
+    public IQueryable<Inspection> Apply(IQueryable<Inspection> query)
+    {
+        if (PartnerId is { } partnerId) query = query.Where(i => i.PartnerId == partnerId);
+        if (BookingId is { } bookingId) query = query.Where(i => i.BookingId == bookingId);
+        if (VehicleId is { } vehicleId) query = query.Where(i => i.VehicleId == vehicleId);
+        if (Kind is { } kind) query = query.Where(i => i.Kind == kind);
+        if (Status is { } status) query = query.Where(i => i.Status == status);
+        if (CustomerId is { } customerId) query = query.Where(i => i.CustomerId == customerId);
+        if (InspectorId is { } inspectorId) query = query.Where(i => i.InspectorId == inspectorId);
+        return query;
+    }
+}
 
 public sealed record DamageCaseFilter(Guid? PartnerId = null, Guid? BookingId = null, DamageCaseStatus? Status = null);
 

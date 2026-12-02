@@ -78,6 +78,12 @@ internal sealed class EstimateRequestValidator : AbstractValidator<EstimateReque
     {
         RuleFor(x => x.Amount).GreaterThanOrEqualTo(0).PrecisionScale(12, 2, true);
         RuleFor(x => x.Note).MaximumLength(1000);
+        RuleFor(x => x.PartsCost).GreaterThanOrEqualTo(0).PrecisionScale(12, 2, true).When(x => x.PartsCost.HasValue);
+        RuleFor(x => x.LaborCost).GreaterThanOrEqualTo(0).PrecisionScale(12, 2, true).When(x => x.LaborCost.HasValue);
+        RuleFor(x => x.Amount)
+            .Equal(x => (x.PartsCost ?? 0) + (x.LaborCost ?? 0))
+            .When(x => x.PartsCost.HasValue || x.LaborCost.HasValue)
+            .WithMessage("The amount must be the parts cost plus the labour cost.");
     }
 }
 

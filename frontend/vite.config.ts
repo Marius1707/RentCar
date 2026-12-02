@@ -12,6 +12,8 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    // the browser checks write screenshots under e2e/out; nothing there (or in the OpenAPI snapshot) is part of the app
+    watch: { ignored: ['**/e2e/**', '**/openapi/**', '**/dist/**'] },
     proxy: {
       '/api': { target: apiTarget, changeOrigin: true },
       '/hubs': { target: apiTarget, changeOrigin: true, ws: true },
@@ -30,6 +32,8 @@ export default defineConfig({
             { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ },
             { name: 'mantine', test: /node_modules[\\/](@mantine|@floating-ui)[\\/]/ },
             { name: 'signalr', test: /node_modules[\\/]@microsoft[\\/]signalr/ },
+            // Recharts (+ d3, redux) only for the staff dashboards, loaded with them
+            { name: 'charts', test: /node_modules[\\/](recharts|d3-[a-z-]+|victory-vendor|internmap|decimal\.js-light|es-toolkit|immer|reselect|@reduxjs|redux|react-redux|use-sync-external-store)[\\/]/ },
             { name: 'vendor', test: /node_modules/ },
           ],
         },

@@ -87,7 +87,7 @@ internal sealed class MaintenanceInspectionService(IInspectionsRepository reposi
 public sealed class DamageCaseService(IInspectionsRepository repository, ICurrentUser currentUser, IClock clock)
 {
     public Task<Result<DamageCase>> EstimateAsync(Guid caseId, EstimateRequest request, CancellationToken cancellationToken = default) =>
-        ChangeAsync(caseId, c => c.Estimate(request.Amount, request.Note, currentUser.UserId, clock.UtcNow), cancellationToken);
+        ChangeAsync(caseId, c => c.Estimate(request.Amount, request.Note, currentUser.UserId, clock.UtcNow, request.PartsCost, request.LaborCost), cancellationToken);
 
     public Task<Result<DamageCase>> ApproveAsync(Guid caseId, ApproveRequest request, CancellationToken cancellationToken = default) =>
         ChangeAsync(caseId, c => c.Approve(request.Amount, currentUser.UserId, clock.UtcNow), cancellationToken);

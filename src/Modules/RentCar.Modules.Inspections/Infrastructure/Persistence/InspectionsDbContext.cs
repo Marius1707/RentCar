@@ -141,6 +141,8 @@ internal sealed class DamageCaseConfiguration : IEntityTypeConfiguration<DamageC
         b.Property(c => c.Currency).HasMaxLength(3);
         b.Property(c => c.SuggestedCost).Money();
         b.Property(c => c.EstimatedCost).Money();
+        b.Property(c => c.EstimatedPartsCost).Money();
+        b.Property(c => c.EstimatedLaborCost).Money();
         b.Property(c => c.ApprovedAmount).Money();
         b.Property(c => c.ClientCharge).Money();
         b.Property(c => c.EstimateNote).HasMaxLength(1000);

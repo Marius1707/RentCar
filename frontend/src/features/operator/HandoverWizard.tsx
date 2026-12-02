@@ -12,7 +12,7 @@ import { BookingStatusBadge, ContractStatusBadge } from '../../components/badges
 import { ErrorAlert, PageLoader, notifySuccess, useNotifyError } from '../../components/feedback'
 import { OtpDialog } from '../../components/OtpDialog'
 import { formatDate, formatMoney, fullName, shortId } from '../../lib/format'
-import { ageOn, type InspectionDto } from './common'
+import { ageOn } from './common'
 import { ConfirmAction, Requirement, SignaturePad } from './components'
 import { InspectionEditor } from './InspectionEditor'
 import { useOperatorBooking } from './useOperatorBooking'
@@ -224,7 +224,7 @@ function InspectionStep({ data, defaultMileage }: { data: Data; defaultMileage?:
     mutationFn: () => unwrap(api.client.POST('/api/inspections', { body: { kind: 'Pickup', bookingId: data.booking.data!.id, vehicleId: null, reason: null } })),
     onSuccess: () => data.inspections.refetch(),
   })
-  const onChange = (_: InspectionDto) => void data.inspections.refetch()
+  const onChange = () => void data.inspections.refetch()
 
   if (data.inspections.isError) return <ErrorAlert error={data.inspections.error} onRetry={() => data.inspections.refetch()} />
   if (!inspection) {

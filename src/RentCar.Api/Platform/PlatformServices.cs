@@ -111,6 +111,7 @@ internal static class PlatformServiceExtensions
         {
             options.Filters.Add<FluentValidationActionFilter>();
             options.Filters.Add<ProblemDetailsResultFilter>();
+            options.Filters.Add<AdminAuditFilter>(); // every change made by an Admin goes to the audit journal (Identity)
         });
         services.Configure<ApiBehaviorOptions>(options => options.InvalidModelStateResponseFactory = context =>
             FluentValidationActionFilter.ValidationProblem(context.ModelState

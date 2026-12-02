@@ -1,13 +1,16 @@
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DatePickerInput } from '@mantine/dates'
+import { useAuth } from '../../auth/AuthProvider'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { Accordion, Alert, Anchor, Badge, Breadcrumbs, Card, Checkbox, Grid, Group, Image, Modal, Select, SimpleGrid, Skeleton, Stack, Table, Text, TextInput, Title } from '@mantine/core'
-import { IconBan, IconBuilding, IconSearch } from '@tabler/icons-react'
+import { Accordion, Alert, Anchor, Badge, Breadcrumbs, Button, Card, Checkbox, Grid, Group, Image, Modal, Select, SimpleGrid, Skeleton, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core'
+import { IconBan, IconBuilding, IconPencil, IconPlus, IconSearch } from '@tabler/icons-react'
 import { useApi } from '../../api/ApiProvider'
 import { unwrap } from '../../api/http'
-import type { VerificationStatus } from '../../api/types'
+import type { components } from '../../api/schema'
+import type { UserDto, VerificationStatus } from '../../api/types'
 import { AuthImage } from '../../components/AuthImage'
 import { BookingStatusBadge } from '../../components/badges'
 import { Empty, ErrorAlert, PageLoader, notifySuccess } from '../../components/feedback'
@@ -130,7 +133,7 @@ export function ClientDetailPage() {
   const photos = useQuery({ queryKey: ['op', 'client', id, 'photos'], queryFn: () => unwrap(api.client.GET('/api/identity/clients/{clientId}/documents/photos', { params: { path: { clientId: id! } } })), enabled: !!id })
   const history = useQuery({
     queryKey: ['op', 'client', id, 'bookings'],
-    queryFn: () => unwrap(api.client.GET('/api/booking/operator/bookings', { params: { query: { CustomerId: id!, PageSize: 100 } } })),
+    queryFn: () => unwrap(api.client.GET('/api/booking/operator/bookings', { params: { query: { CustomerId: id!, PageSize: 100, NewestFirst: true } } })),
     enabled: !!id,
   })
   const corporateId = client.data?.clientProfile?.corporateAccountId
@@ -170,6 +173,7 @@ export function ClientDetailPage() {
           {t('op.clients.blacklistReason', { reason: p.blacklistReason ?? '' })}
         </Alert>
       )}
+      {p && <BlacklistActions clientId={c.id} email={c.email} blacklisted={p.isBlacklisted} onChanged={refresh} />}
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, md: 5 }}>
           <Stack>
@@ -278,7 +282,7 @@ export function ClientDetailPage() {
           <Table.ScrollContainer minWidth={640}>
             <Table fz="sm" striped>
               <Table.Tbody>
-                {[...(history.data?.items ?? [])].reverse().map((b) => (
+                {(history.data?.items ?? []).map((b) => (
                   <Table.Tr key={b.id}>
                     <Table.Td>
                       <Anchor component={Link} to={`/staff/bookings/${b.id}`} ff="monospace" size="sm">
@@ -312,14 +316,27 @@ export function ClientDetailPage() {
 export function CorporateAccountsPage() {
   const { t } = useTranslation()
   const api = useApi()
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'Admin'
+  const [editing, setEditing] = useState<CorporateAccount | 'new' | null>(null)
   const accounts = useQuery({ queryKey: ['op', 'corporate'], queryFn: () => unwrap(api.client.GET('/api/identity/corporate-accounts')) })
 
   return (
     <Stack>
-      <Title order={2}>{t('op.corporate.title')}</Title>
-      <Text size="sm" c="dimmed">
-        {t('op.corporate.readOnly')}
-      </Text>
+      <Group justify="space-between">
+        <Title order={2}>{t('op.corporate.title')}</Title>
+        {isAdmin && (
+          <Button leftSection={<IconPlus size={16} />} onClick={() => setEditing('new')} data-testid="new-corporate">
+            {t('adm.corporate.new')}
+          </Button>
+        )}
+      </Group>
+      {!isAdmin && (
+        <Text size="sm" c="dimmed">
+          {t('op.corporate.readOnly')}
+        </Text>
+      )}
+      {editing && <CorporateAccountDialog account={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
       {accounts.isError ? (
         <ErrorAlert error={accounts.error} onRetry={() => accounts.refetch()} />
       ) : accounts.isPending ? (
@@ -348,6 +365,11 @@ export function CorporateAccountsPage() {
                   {t('op.corporate.validity', { from: formatDate(a.contractStart), to: a.contractEnd ? formatDate(a.contractEnd) : t('op.corporate.openEnded') })} · {t('op.corporate.billing')}:{' '}
                   {a.monthlyBilling ? t('op.corporate.monthly') : t('op.corporate.perRental')} · {a.billingEmail}
                 </Text>
+                {isAdmin && (
+                  <Button size="xs" variant="light" mt="xs" leftSection={<IconPencil size={14} />} onClick={() => setEditing(a)}>
+                    {t('adm.corporate.edit')}
+                  </Button>
+                )}
                 <Text size="sm" fw={600} mt="sm">
                   {t('op.corporate.drivers')} ({a.drivers.length})
                 </Text>
@@ -364,5 +386,123 @@ export function CorporateAccountsPage() {
         </Accordion>
       )}
     </Stack>
+  )
+}
+
+type CorporateAccount = components['schemas']['CorporateAccountDto']
+
+/** Admin: create / edit a B2B account with its framework contract (number, validity, monthly billing). */
+function CorporateAccountDialog({ account, onClose }: { account: CorporateAccount | null; onClose(): void }) {
+  const { t } = useTranslation()
+  const api = useApi()
+  const queryClient = useQueryClient()
+  const [form, setForm] = useState({
+    companyName: account?.companyName ?? '',
+    idno: account?.idno ?? '',
+    billingEmail: account?.billingEmail ?? '',
+    billingAddress: account?.billingAddress ?? '',
+    frameworkContractNumber: account?.frameworkContractNumber ?? '',
+    contractStart: (account?.contractStart ?? null) as string | null,
+    contractEnd: (account?.contractEnd ?? null) as string | null,
+    monthlyBilling: account?.monthlyBilling ?? true,
+    isActive: account?.isActive ?? true,
+  })
+  const save = useMutation({
+    mutationFn: () => {
+      const body = {
+        ...form,
+        companyName: form.companyName.trim(),
+        idno: form.idno.trim(),
+        billingEmail: form.billingEmail.trim(),
+        billingAddress: form.billingAddress.trim() || null,
+        frameworkContractNumber: form.frameworkContractNumber.trim(),
+        contractStart: form.contractStart!.slice(0, 10),
+        contractEnd: form.contractEnd ? form.contractEnd.slice(0, 10) : null,
+      }
+      return account
+        ? unwrap(api.client.PUT('/api/identity/corporate-accounts/{id}', { params: { path: { id: account.id } }, body }))
+        : unwrap(api.client.POST('/api/identity/corporate-accounts', { body }))
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['op', 'corporate'] })
+      notifySuccess(t('op.common.saved'))
+      onClose()
+    },
+  })
+  const text = (key: 'companyName' | 'idno' | 'billingEmail' | 'billingAddress' | 'frameworkContractNumber') => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.currentTarget.value
+    setForm((f) => ({ ...f, [key]: value }))
+  }
+
+  return (
+    <Modal opened onClose={onClose} title={account ? t('adm.corporate.edit') : t('adm.corporate.new')} size="lg">
+      <Stack>
+        <SimpleGrid cols={{ base: 1, sm: 2 }}>
+          <TextInput label={t('adm.corporate.company')} value={form.companyName} onChange={text('companyName')} required />
+          <TextInput label="IDNO" value={form.idno} onChange={text('idno')} required disabled={!!account} />
+          <TextInput label={t('adm.corporate.billingEmail')} type="email" value={form.billingEmail} onChange={text('billingEmail')} required />
+          <TextInput label={t('adm.corporate.billingAddress')} value={form.billingAddress} onChange={text('billingAddress')} />
+          <TextInput label={t('adm.corporate.contractNumber')} value={form.frameworkContractNumber} onChange={text('frameworkContractNumber')} required />
+          <div />
+          <DatePickerInput label={t('adm.corporate.contractStart')} value={form.contractStart} onChange={(v) => setForm((f) => ({ ...f, contractStart: v }))} valueFormat="DD.MM.YYYY" required />
+          <DatePickerInput label={t('adm.corporate.contractEnd')} value={form.contractEnd} onChange={(v) => setForm((f) => ({ ...f, contractEnd: v }))} valueFormat="DD.MM.YYYY" clearable />
+        </SimpleGrid>
+        <Switch label={t('adm.corporate.monthlyBilling')} checked={form.monthlyBilling} onChange={(e) => {
+          const checked = e.currentTarget.checked
+          setForm((f) => ({ ...f, monthlyBilling: checked }))
+        }} />
+        <Switch label={t('op.common.active')} checked={form.isActive} onChange={(e) => {
+          const checked = e.currentTarget.checked
+          setForm((f) => ({ ...f, isActive: checked }))
+        }} />
+        {save.isError && <ErrorAlert error={save.error} />}
+        <Group justify="flex-end">
+          <Button variant="default" onClick={onClose}>
+            {t('app.cancel')}
+          </Button>
+          <Button
+            onClick={() => save.mutate()}
+            loading={save.isPending}
+            disabled={!form.companyName.trim() || !form.idno.trim() || !form.billingEmail.trim() || !form.frameworkContractNumber.trim() || !form.contractStart}
+            data-testid="save-corporate"
+          >
+            {t('app.save')}
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  )
+}
+
+/** Admin: put the client on the blacklist (with a reason) or take it off. */
+function BlacklistActions({ clientId, email, blacklisted, onChanged }: { clientId: string; email: string; blacklisted: boolean; onChanged(user: UserDto): void }) {
+  const { t } = useTranslation()
+  const api = useApi()
+  const { user } = useAuth()
+  if (user?.role !== 'Admin') return null
+  const path = { params: { path: { clientId } } }
+  return (
+    <Group>
+      {blacklisted ? (
+        <ConfirmAction
+          variant="light"
+          color="teal"
+          label={t('adm.blacklist.remove')}
+          message={t('adm.blacklist.removeText', { email })}
+          onConfirm={async () => onChanged(await unwrap(api.client.DELETE('/api/identity/clients/{clientId}/blacklist', path)))}
+        />
+      ) : (
+        <ConfirmAction
+          variant="light"
+          color="red"
+          leftSection={<IconBan size={16} />}
+          label={t('adm.blacklist.addButton')}
+          message={t('adm.blacklist.addText', { email })}
+          withReason
+          onConfirm={async (reason) => onChanged(await unwrap(api.client.POST('/api/identity/clients/{clientId}/blacklist', { ...path, body: { reason } })))}
+          data-testid="blacklist-client"
+        />
+      )}
+    </Group>
   )
 }

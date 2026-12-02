@@ -1,5 +1,7 @@
 import type { Dict } from './ro'
 import op from './op.ru'
+import mech from './mech.ru'
+import adm from './adm.ru'
 
 const ru: Dict = {
   app: {
@@ -563,6 +565,8 @@ const ru: Dict = {
     YoungDriverFee: 'Сбор за молодого водителя',
   },
   op,
+  mech,
+  adm,
   staff: {
     title: 'Панель сотрудника',
     text: 'Интерфейс для роли «{{role}}» появится на следующих этапах. Пока используйте документацию API (Scalar).',

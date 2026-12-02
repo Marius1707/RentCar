@@ -61,6 +61,16 @@ public sealed class OutboxMessage
         LastError = null;
     }
 
+    /// <summary>Manual retry (Admin): a dead-lettered or waiting message is delivered at the next poll, with a fresh attempt count.</summary>
+    public bool Requeue(DateTime utcNow)
+    {
+        if (ProcessedOnUtc is not null) return false;
+        IsDeadLettered = false;
+        Attempts = 0;
+        NextAttemptAtUtc = utcNow;
+        return true;
+    }
+
     /// <summary>Exponential backoff: 2, 4, 8 … seconds, capped; dead-lettered after <paramref name="maxAttempts"/>.</summary>
     public void MarkFailed(string error, DateTime utcNow, int maxAttempts, TimeSpan maxDelay)
     {

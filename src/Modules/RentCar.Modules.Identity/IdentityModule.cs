@@ -108,6 +108,12 @@ public sealed class IdentityModule : IModule
         // ---- Privacy (GDPR / Law no. 133): consents, identity document photos, export, erasure, retention ----
         services.AddOptions<IdentityPrivacyOptions>().Bind(configuration.GetSection(IdentityPrivacyOptions.SectionName));
         services.AddScoped<IPrivacyService, PrivacyService>();
+        // Platform Admin: users (deactivate, unlock, reset 2FA), global audit journal of the Admin's actions, GDPR requests, consents
+        services.AddScoped<IIdentityAdminRepository, IdentityAdminRepository>();
+        services.AddScoped<IIdentityAdminService, IdentityAdminService>();
+        services.AddScoped<IValidator<UserListQuery>, UserListQueryValidator>();
+        services.AddScoped<IValidator<AdminReasonRequest>, AdminReasonRequestValidator>();
+        services.AddSingleton<RentCar.Shared.Contracts.IAdminAuditLog, AdminAuditLog>(); // written by the host's AdminAuditFilter
         services.AddScoped<IValidator<DocumentPhotoRequest>, DocumentPhotoRequestValidator>();
         services.AddScoped<RentCar.Shared.Contracts.IPersonalDataExporter, IdentityPersonalDataExporter>();
         services.AddScoped<DocumentRetentionService>();

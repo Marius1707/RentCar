@@ -1,6 +1,6 @@
 # RentCar
 
-Platformă de închiriere auto pentru mai multe firme partenere din Republica Moldova: căutare și rezervare online, prețuri dinamice, plăți și garanții, contracte semnate electronic, inspecții cu daune, întreținerea flotei, notificări (e-mail, SMS, în aplicație), rapoarte și dashboard. Backend-ul e un **monolit modular** în .NET 10 (ASP.NET Core Web API, EF Core, PostgreSQL), construit în jurul a 15 patternuri de proiectare.
+Platformă de închiriere auto pentru mai multe firme partenere din Republica Moldova: căutare și rezervare online, prețuri dinamice, plăți și garanții, contracte semnate electronic, inspecții cu daune, întreținerea flotei, notificări (e-mail, SMS, în aplicație), rapoarte și dashboard. Backend-ul e un **monolit modular** în .NET 10 (ASP.NET Core Web API, EF Core, PostgreSQL), construit în jurul a 15 patternuri de proiectare. Frontend-ul (`frontend/`, React + TypeScript) are câte o interfață pentru fiecare rol: portalul clientului, operatorul firmei (tabletă / desktop), mecanicul (tabletă / telefon) și administratorul platformei.
 
 - Cerințele: [`docs/specificatii.md`](docs/specificatii.md)
 - Arhitectura (module, comunicare, outbox, multi-tenant, securitate, GDPR): [`docs/arhitectura.md`](docs/arhitectura.md)
@@ -17,7 +17,7 @@ src/
                                   IFileStorage, TOTP, health checks
   Modules/RentCar.Modules.*/      Identity, Partners, Fleet, Pricing, Booking, Payments, Contracts, Inspections,
                                   Maintenance, Notifications, Reporting — fiecare cu Domain / Application / Infrastructure / Api
-frontend/                         SPA React + TypeScript + Vite (portalul clientului; vezi frontend/README.md)
+frontend/                         SPA React + TypeScript + Vite (client, operator, mecanic, admin; vezi frontend/README.md)
 tests/
   RentCar.Tests/                  xUnit (unitare, pe servicii reale cu depozite în memorie)
   e2e/                            fluxuri cap-coadă PowerShell pe API + PostgreSQL reale
@@ -82,7 +82,7 @@ Seed-ul refuză să ruleze dacă găsește deja datele demo. Ca să-l reiei: `po
 - Health: <http://localhost:5144/health> (bază de date + migrări, outbox, joburi) și `/health/live`.
 - Notificări în timp real: hub SignalR `/hubs/notifications` (tokenul în `access_token`).
 
-### 5. Frontend-ul (portalul clientului)
+### 5. Frontend-ul
 
 ```powershell
 cd frontend
@@ -90,7 +90,13 @@ npm install
 npm run dev                                             # http://localhost:5173 (API-ul trebuie să ruleze pe :5144)
 ```
 
-Vite trimite `/api`, `/hubs` (SignalR), `/health` și `/scalar` către API, deci în Development nu e nevoie de CORS. Intră cu un client demo (ex. `maria.popa@demo.rentcar.md` / `Demo!Rent2026`): căutare, rezervare și plată cu card de test, contract cu OTP (în Development codul apare în `src/RentCar.Api/App_Data/mail`), inspecții, facturi, profil. După o schimbare de contract în backend: `npm run api:generate` (cu API-ul pornit) regenerează clientul TypeScript. Detalii în [`frontend/README.md`](frontend/README.md).
+Vite trimite `/api`, `/hubs` (SignalR), `/health` și `/scalar` către API, deci în Development nu e nevoie de CORS. Fiecare rol are interfața lui (conturile mai jos):
+
+- **Client** (`maria.popa@demo.rentcar.md` / `Demo!Rent2026`): căutare, rezervare și plată cu card de test, contract cu OTP (în Development codul apare în `src/RentCar.Api/App_Data/mail`), inspecții, facturi, profil.
+- **Operator** (`operator.autorent@…`, 2FA la prima autentificare): panoul firmei, rezervări cu undo și audit, predarea și returnarea mașinii, clienți, flotă, prețuri, plăți, locații și contract, rapoarte — sub `/staff`.
+- **Mecanic** (`mecanic.autorent@…`): agenda inspecțiilor, formularul de inspecție pe tabletă, estimarea cazurilor de daună, lucrările pas cu pas, revizii și ateliere.
+- **Admin** (`admin@rentcar.local`): panoul platformei, firme (și „lucrează ca această firmă”), utilizatori (2FA, deblocare, lista neagră), planuri și ateliere, rapoarte globale, sistem (notificări, outbox, joburi, audit, GDPR, setări).
+ După o schimbare de contract în backend: `npm run api:generate` (cu API-ul pornit) regenerează clientul TypeScript. Detalii în [`frontend/README.md`](frontend/README.md).
 
 ## Conturi demo (doar Development)
 
@@ -119,6 +125,8 @@ Carduri de test (gateway simulat): `4242424242424242` / `5555555555554444` aprob
 & $dotnet test RentCar.sln                              # xUnit
 cd frontend; npm test; npm run build                    # Vitest + build-ul frontend-ului
 ```
+
+Verificarea în browser (playwright-core pe Edge / Chrome instalat; API + `npm run dev` pornite, date demo din `seed`): `npm run e2e:client`, `e2e:operator`, `e2e:mechanic`, `e2e:admin` din `frontend/` — detalii în [`frontend/README.md`](frontend/README.md). Scripturile schimbă datele demo; `Clear-DemoData.ps1` + `seed` le refac.
 
 Fluxurile cap-coadă (pornesc singure API-ul, curăță datele `E2E Rent …` / `…@e2e.md` la început și la final; au nevoie de User Secrets, inclusiv `Identity:Seed:AdminTotpSecret`):
 

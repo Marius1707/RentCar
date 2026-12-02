@@ -42,7 +42,8 @@ internal sealed class InMemoryBookingRepository : IBookingRepository
 
     public Task<(IReadOnlyList<Modules.Bookings.Domain.Booking> Items, int TotalCount)> ListAsync(OperatorBookingQuery query, DateTime utcNow, BookingTextMatch? text = null, CancellationToken ct = default)
     {
-        var filtered = OperatorBookingFilter.Apply(Bookings.AsQueryable(), query, utcNow, text).OrderBy(b => b.PickupAt).ToList();
+        var applied = OperatorBookingFilter.Apply(Bookings.AsQueryable(), query, utcNow, text);
+        var filtered = (query.NewestFirst ? applied.OrderByDescending(b => b.PickupAt) : applied.OrderBy(b => b.PickupAt)).ToList();
         return Task.FromResult<(IReadOnlyList<Modules.Bookings.Domain.Booking>, int)>((filtered.Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).ToList(), filtered.Count));
     }
 
@@ -57,6 +58,12 @@ internal sealed class InMemoryBookingRepository : IBookingRepository
 
     public Task<IReadOnlyList<BookingAuditEntry>> ListAuditAsync(Guid bookingId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<BookingAuditEntry>>(Audit.Where(a => a.BookingId == bookingId).ToList());
+
+    public Task<(IReadOnlyList<BookingAuditEntry> Items, int TotalCount)> SearchAuditAsync(AuditSearchQuery query, CancellationToken ct = default)
+    {
+        var all = query.Apply(Audit.AsQueryable()).OrderByDescending(a => a.PerformedAt).ToList();
+        return Task.FromResult<(IReadOnlyList<BookingAuditEntry>, int)>((all.Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).ToList(), all.Count));
+    }
 
     public Task<BookingAuditEntry?> GetLastExecutionAsync(Guid bookingId, CancellationToken ct = default) =>
         Task.FromResult(Audit.LastOrDefault(a => a.BookingId == bookingId && a.Kind == AuditEntryKind.Execute && a.Succeeded));

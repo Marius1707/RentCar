@@ -44,6 +44,7 @@ public sealed class InspectionsModule : IModule
         services.AddScoped<DamageCaseService>();
         services.AddScoped<InspectionConfirmationService>(); // client confirmation through IDocumentSigningService (Contracts)
         services.AddScoped<InspectionReportService>();
+        services.AddScoped<InspectionAgendaService>(); // the mechanic's day
         services.AddScoped<IInspectionPdfRenderer, QuestPdfInspectionRenderer>();
         QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
